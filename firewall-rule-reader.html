@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading Firewall Rules</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500&family=Roboto+Slab:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday classroom practice: calm, clear, one problem at a time
+   IDEA the same brick firewall as the rule builder; each problem is an ACL card and a packet card
+   PICTURE the ACL table beside the packet card, with each rule marked after checking
+   COLOUR white ground, brick red bands, blue for permit and correct, red for deny and incorrect
+   TYPE Roboto Slab throughout (her class font), Roboto Mono for addresses and ports
+   LAYOUT brick header with progress dots; problem card: ACL left, packet right; answer row below; phone stacks */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141112);--ink:light-dark(#1c1a19,#f2edea);--soft:light-dark(#5f5754,#b9b0ab);
+--panel:light-dark(#f6f2ef,#1f1a19);--line:light-dark(#d8cfca,#3b3331);
+--brick:light-dark(#8f3320,#7a2b1b);
+--permit:light-dark(#1b63a8,#7fbaf0);--permitbg:light-dark(#e3effa,#15283a);
+--deny:light-dark(#b3261e,#ff9089);--denybg:light-dark(#fbe7e5,#3a1918);
+--warn:light-dark(#7a5000,#f2c36b);--warnbg:light-dark(#fff3d6,#332810)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Roboto Slab",Georgia,serif;overflow-x:clip}
+.mono,code{font-family:"Roboto Mono",ui-monospace,Consolas,monospace}
+.band{padding:clamp(20px,3vw,36px) max(4vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.bricks{background-color:var(--brick);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40'%3E%3Cpath d='M0 1h80M0 21h80M20 1v20M60 21v20' fill='none' stroke='%23000' stroke-opacity='.25' stroke-width='2'/%3E%3C/svg%3E");color:#fff}
+h1{font-size:clamp(30px,4.2vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+.lede{margin:0 0 16px;max-width:64ch;font-size:17px}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+.who{display:flex;gap:10px;align-items:center;font-weight:500}
+.who input{width:220px;background:#fff;color:#1c1a19;border-color:transparent}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.dot{font:inherit;font-size:14px;font-weight:700;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;cursor:pointer}
+.dot{position:relative}
+.dot .star{position:absolute;top:-9px;right:-9px;width:20px;height:20px;fill:#ffc629;stroke:#5a3c00;stroke-width:1.4;stroke-linejoin:round}
+.fb .star{width:22px;height:22px;fill:#ffc629;stroke:#5a3c00;stroke-width:1.4;stroke-linejoin:round;vertical-align:-4px;margin-left:6px}
+.dot:hover{background:rgba(255,255,255,.18)}
+.dot.ok{background:#1b63a8;color:#fff;border-color:#fff}
+.dot.try{background:#ffe6a3;color:#5a3c00;border-color:#ffe6a3}
+.dot.miss{background:#fff;color:#b3261e;border-color:#fff}
+.dot[aria-current=step]{outline:3px solid #fff;outline-offset:2px}
+.legend{font-size:14px;margin:8px 0 0;opacity:.95}
+h2{font-size:26px;line-height:1.15;margin:0 0 6px}
+h3{font-size:17px;margin:0 0 8px}
+p{margin:0 0 12px}
+.soft{color:var(--soft)}
+.tier{display:inline-block;font-size:14px;font-weight:500;color:var(--brick);margin-bottom:4px}
+.ctx{max-width:75ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start;margin-top:14px}
+.tblwrap{border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-size:13px;font-weight:500;color:var(--soft);text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);background:var(--panel);white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.n{font-weight:700;text-align:center;width:34px}
+td small{display:block;font-size:13px;color:var(--soft)}
+tr.imp td{background:var(--panel);color:var(--soft)}
+tr.no td{opacity:.55}
+tr.hit.permit td{background:var(--permitbg);opacity:1}
+tr.hit.deny td{background:var(--denybg);opacity:1}
+tr.skip td{opacity:.35}
+.act-permit{color:var(--permit);font-weight:500}.act-deny{color:var(--deny);font-weight:500}
+.pk{border:1.5px solid var(--line);border-radius:12px;background:var(--panel);padding:14px}
+.dirline{display:flex;align-items:center;gap:8px;font-weight:500;font-size:15px;margin-bottom:10px}
+.dirline .ar{flex:1;height:3px;background:currentColor;position:relative;min-width:40px}
+.dirline .ar::after{content:"";position:absolute;right:-2px;top:-6px;border:7px solid transparent;border-left:11px solid currentColor;border-right:0}
+.dirline.in{color:var(--permit)}.dirline.out{color:var(--soft)}
+.dirline.out .ar::after{right:auto;left:-2px;border-left:0;border-right:11px solid currentColor}
+.hdr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.f{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.f span{display:block;font-size:13px;color:var(--soft)}
+.f b{display:block;font-weight:500;font-size:15px;overflow-wrap:anywhere}
+.f.wide{grid-column:1/-1}
+.data{margin-top:8px;border:1.5px dashed var(--line);border-radius:8px;padding:8px 10px;text-align:center;font-size:13px;color:var(--soft)}
+.ask{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
+.q{font-weight:700;margin-bottom:10px}
+.choices{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:start}
+.grp{border:0;margin:0;padding:0}
+.grp legend{font-size:14px;color:var(--soft);margin-bottom:6px;padding:0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.opt{font:inherit;font-weight:500;min-height:46px;min-width:46px;padding:8px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt[aria-pressed=true]{border-color:var(--brick);background:var(--brick);color:#fff}
+.opt:disabled{cursor:default;opacity:.75}
+.btn{font:inherit;font-weight:700;min-height:46px;padding:8px 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn:hover:not(:disabled){background:var(--panel)}
+.btn.main{background:var(--brick);border-color:var(--brick);color:#fff}
+.btn.main:hover:not(:disabled){background:#6f2617}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.err{color:var(--warn);font-weight:500;font-size:15px}
+.fb{margin-top:16px;border-radius:12px;padding:14px 16px;border:1.5px solid var(--line)}
+.fb[hidden]{display:none}
+.fb.ok{border-color:var(--permit);background:var(--permitbg)}
+.fb.bad{border-color:var(--deny);background:var(--denybg)}
+.fb h3{margin:0 0 6px}
+.fb.ok h3{color:var(--permit)}.fb.bad h3{color:var(--deny)}
+.fb ol{margin:8px 0 0;padding-left:22px}
+.fb li{margin:3px 0}
+.fb li b{font-weight:500}
+.opt.shown{border-style:dashed}
+.opt.shown[aria-pressed=true]{background:var(--permitbg);color:var(--permit);border:2px dashed var(--permit);opacity:1}
+.confirm{margin-top:14px;padding:14px 16px;border:1.5px solid var(--warn);background:var(--warnbg);border-radius:12px;max-width:600px}
+.confirm[hidden]{display:none}
+.confirm p{margin:0 0 12px}
+.todo{margin:4px 0 14px;padding:12px 14px;border:1.5px solid var(--warn);background:var(--warnbg);border-radius:12px;max-width:640px}
+.todo[hidden]{display:none}
+.todo p{margin:0 0 8px;font-weight:500}
+.todo .seg button{font:inherit;font-weight:700;min-width:44px;min-height:44px;border-radius:50%;border:1.5px solid var(--warn);background:var(--bg);color:var(--ink);cursor:pointer}
+.steps{margin:0 0 14px;padding-left:22px}
+.steps li{margin:2px 0}
+#copy.glow{box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--permit)}
+.filled{margin:10px 0 0;font-size:15px;font-weight:500;color:var(--permit)}
+.filled[hidden]{display:none}
+tr.picked td{background:var(--warnbg)}
+tr.picked td.n{box-shadow:inset 4px 0 0 var(--warn)}
+.done{margin-top:26px}
+.score{font-size:clamp(28px,4vw,40px);font-weight:700;line-height:1.1}
+.score small{display:block;font-size:16px;font-weight:400;color:var(--soft);margin-top:6px}
+.note{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px}
+textarea{width:100%;min-height:170px;font-size:13px;margin-top:12px}
+textarea[hidden]{display:none}
+:focus-visible{outline:3px solid var(--permit);outline-offset:2px}
+.foot{border-top:1px solid var(--line);margin-top:30px;padding-top:20px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 5px}.who{width:100%;flex-direction:column;align-items:stretch;gap:4px}.who input{width:100%}.dot{width:34px;height:34px;font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band bricks">
+  <div class="wrap">
+    <h1>Reading Firewall Rules</h1>
+    <p class="lede">For each problem, read the ACL and the packet. Decide what the firewall does and which rule decides it. The firewall checks rules from the top and applies the first rule that matches.</p>
+    <div class="top">
+      <div>
+        <div class="dots" id="dots" aria-label="Problems"></div>
+        <p class="legend">Blue: correct. Star: correct on the first try. Yellow: started, not solved yet. White: answer shown.</p>
+      </div>
+      <label class="who" for="who"><span style="white-space:nowrap">Your name</span> <input id="who" autocomplete="name"></label>
+    </div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <section aria-labelledby="pTitle">
+      <span class="tier" id="tier"></span>
+      <h2 id="pTitle"></h2>
+      <p class="ctx" id="ctx"></p>
+      <div class="grid">
+        <div>
+          <h3>The ACL</h3>
+          <div class="tblwrap">
+            <table>
+              <thead><tr><th>#</th><th>Direction</th><th>Protocol</th><th>Source IP</th><th>Destination IP</th><th>Dest. port</th><th>Action</th></tr></thead>
+              <tbody id="acl"></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3>The packet</h3>
+          <div class="pk" id="pk"></div>
+        </div>
+      </div>
+
+      <div class="ask">
+        <p class="q">What does the firewall do with this packet, and which rule decides it?</p>
+        <div class="choices">
+          <fieldset class="grp"><legend>Action</legend><div class="seg" id="actOpts"></div></fieldset>
+          <fieldset class="grp"><legend>Rule</legend><div class="seg" id="ruleOpts"></div></fieldset>
+        </div>
+        <p class="filled" id="filled" hidden>Answer shown: the correct choices are filled in for you.</p>
+        <div class="row">
+          <button class="btn main" id="checkBtn" type="button">Check</button>
+          <button class="btn" id="retry" type="button" hidden>Try again</button>
+          <button class="btn" id="reveal" type="button" hidden>Show me the answer</button>
+          <button class="btn" id="prev" type="button">Previous</button>
+          <button class="btn" id="next" type="button">Next problem</button>
+          <span class="err" id="err" aria-live="polite"></span>
+        </div>
+        <div class="fb" id="fb" role="status" aria-live="polite" hidden></div>
+      </div>
+    </section>
+
+    <section class="foot" id="foot" aria-label="Score and turning it in">
+      <p class="score" id="score"></p>
+      <p class="soft">A problem counts as correct when you solve it, no matter how many tries it takes. It does not count if you use Show me the answer.</p>
+      <div id="todo" class="todo" hidden></div>
+      <ol class="steps"><li>Select <b>Copy my results</b>.</li><li>Paste your results into the Schoology assignment and submit it.</li></ol>
+      <button class="btn main" id="copy" type="button">Copy my results</button>
+      <span id="copyMsg" class="soft" aria-live="polite" style="margin-left:10px"></span>
+      <textarea id="copyOut" class="mono" readonly hidden aria-label="Your results, ready to copy"></textarea>
+      <div class="row" style="margin-top:24px"><button class="btn" id="wipe" type="button">Start over (new student)</button></div>
+      <div class="confirm" id="wipeAsk" role="alertdialog" aria-labelledby="wipeText" hidden><p id="wipeText"><b>Erase everything?</b> This clears the name, every answer, every star and the score on this computer. It cannot be undone, so copy your results first if you need them.</p><div class="row" style="margin:0"><button class="btn main" id="wipeYes" type="button">Yes, erase everything</button><button class="btn" id="wipeNo" type="button">Cancel</button></div></div>
+    </section>
+  </div>
+</main>
+
+<script>
+{
+const SVC={20:'FTP data',21:'FTP',22:'SSH',23:'Telnet',25:'SMTP',53:'DNS',80:'HTTP',110:'POP3',123:'NTP',143:'IMAP',443:'HTTPS',445:'SMB',3389:'RDP'};
+const DIR={in:'Inbound',out:'Outbound'},PROTO={any:'Any',tcp:'TCP',udp:'UDP',icmp:'ICMP'},ACT={permit:'Permit',deny:'Deny'};
+const R=(dir,proto,src,dst,port,act)=>({dir,proto,src,dst,port,act});
+const P=(dir,proto,src,dst,port)=>({dir,proto,src,dst,port});
+const TIERS=['Warm-up: one or two rules','First match, direction and source IP','More fields at once'];
+const Q=[
+{t:0,ctx:'This firewall has one rule.',acl:[R('in','tcp','','','443','permit')],p:P('in','tcp','203.0.113.45','10.0.1.10','443')},
+{t:0,ctx:'Two rules this time. Check them from the top.',acl:[R('in','tcp','','','80','permit'),R('in','tcp','','','21','deny')],p:P('in','tcp','198.51.100.7','10.0.1.10','21')},
+{t:0,ctx:'Look carefully at the port. What happens when no rule matches?',acl:[R('in','tcp','','','443','permit')],p:P('in','tcp','203.0.113.45','10.0.1.10','3389')},
+{t:0,ctx:'DNS can use UDP or TCP on port 53. Check the protocol.',note:'Same port, different protocol: UDP port 53 and TCP port 53 are handled by different rules.',acl:[R('in','udp','','','53','permit'),R('in','tcp','','','53','deny')],p:P('in','tcp','198.51.100.7','10.0.0.53','53')},
+{t:1,ctx:'Both rules could match this packet. Which one does the firewall use?',note:'Rule 2 also matches this packet, but the firewall stops at the first match.',acl:[R('in','tcp','','','3389','deny'),R('in','tcp','','','','permit')],p:P('in','tcp','203.0.113.45','10.0.3.40','3389')},
+{t:1,ctx:'Watch the direction of the packet.',acl:[R('in','tcp','','','25','deny'),R('out','tcp','','','25','permit')],p:P('out','tcp','10.0.2.25','203.0.113.80','25')},
+{t:1,ctx:'Only one computer, 10.0.9.4, is supposed to use SSH.',acl:[R('in','tcp','10.0.9.4','','22','permit'),R('in','tcp','','','22','deny')],p:P('in','tcp','198.51.100.23','10.0.1.10','22')},
+{t:1,ctx:'This packet is ICMP, such as a ping. ICMP has no port.',acl:[R('in','tcp','','','443','permit'),R('in','udp','','','123','permit')],p:P('in','icmp','203.0.113.45','10.0.1.10','')},
+{t:2,ctx:'The mail server is 10.0.2.25. Check the destination IP.',acl:[R('in','tcp','','10.0.2.25','110','permit'),R('in','tcp','','','110','deny')],p:P('in','tcp','203.0.113.7','10.0.2.30','110')},
+{t:2,ctx:'The school DNS server is 10.0.0.53. A rule with protocol Any matches TCP, UDP and ICMP.',note:'Rule 1 has protocol Any, so it matches this TCP packet.',acl:[R('out','any','','10.0.0.53','53','permit'),R('out','any','','','53','deny')],p:P('out','tcp','10.0.4.8','10.0.0.53','53')},
+{t:2,ctx:'203.0.113.66 is a known attacker. The web server is 10.0.1.10.',acl:[R('in','any','203.0.113.66','','','deny'),R('in','tcp','','10.0.1.10','443','permit'),R('in','tcp','','10.0.1.10','80','permit')],p:P('in','tcp','203.0.113.66','10.0.1.10','80')},
+{t:2,ctx:'These rules control traffic leaving the school. The district DNS server is 198.51.100.53.',acl:[R('out','tcp','','','80','permit'),R('out','tcp','','','443','permit'),R('out','udp','','198.51.100.53','53','permit'),R('out','udp','','','123','permit')],p:P('out','udp','10.0.2.15','203.0.113.53','53')}
+];
+const $=id=>document.getElementById(id);
+const STAR='<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const portTxt=v=>v?`${v} (${SVC[v]||'port '+v})`:'';
+const why=(r,p)=>{
+  if(r.dir!==p.dir)return `direction: the rule is ${DIR[r.dir]}, the packet is ${DIR[p.dir]}`;
+  if(r.proto!=='any'&&r.proto!==p.proto)return `protocol: the rule is ${PROTO[r.proto]}, the packet is ${PROTO[p.proto]}`;
+  if(r.src&&r.src!==p.src)return `source IP: the rule is ${r.src}, the packet is ${p.src}`;
+  if(r.dst&&r.dst!==p.dst)return `destination IP: the rule is ${r.dst}, the packet is ${p.dst}`;
+  if(r.proto!=='icmp'&&r.port){if(p.proto==='icmp')return `port: the rule needs port ${r.port}, and ICMP has no port`;if(r.port!==p.port)return `port: the rule is ${portTxt(r.port)}, the packet is ${portTxt(p.port)}`}
+  return '';
+};
+const solve=q=>{for(let i=0;i<q.acl.length;i++)if(!why(q.acl[i],q.p))return{i,act:q.acl[i].act};return{i:q.acl.length,act:'deny'}};
+
+const KEY='fw-reading-v1';
+let S={who:'',cur:0,first:Q.map(()=>null),last:Q.map(()=>null),tries:Q.map(()=>0),rev:Q.map(()=>false),solved:Q.map(()=>false)};
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.first)&&d.first.length===Q.length)S=Object.assign(S,d)}catch(e){}
+S.solved=Q.map((_,k)=>!!(S.solved&&S.solved[k])||!!(S.last[k]&&S.last[k].ok));S.tries=Q.map((_,k)=>Math.max((S.tries&&S.tries[k])||0,S.first[k]?1:0));S.rev=Q.map((_,k)=>!!(S.rev&&S.rev[k]));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let pick={act:null,rule:null},shown=false;
+
+function renderDots(){
+  $('dots').innerHTML=Q.map((q,k)=>{const st=S.solved[k]?'ok':S.rev[k]?'miss':S.tries[k]?'try':'',star=!!(S.first[k]&&S.first[k].ok);
+    const lab=star?', correct on the first try':{ok:', correct',miss:', answer shown',try:', not solved yet','':''}[st];
+    return `<button type="button" class="dot ${st}" data-k="${k}" aria-label="Problem ${k+1}${lab}"${k===S.cur?' aria-current="step"':''}>${k+1}${star?STAR:''}</button>`}).join('');
+}
+function cell(v,m){return v?`<span${m?' class="mono"':''}>${esc(v)}</span>`:'Any'}
+function renderAcl(marks){
+  const q=Q[S.cur],n=q.acl.length;
+  const rows=q.acl.map((r,i)=>{const mk=marks?marks[i]:'';const icmp=r.proto==='icmp';
+    return `<tr class="${mk}"><td class="n">${i+1}</td><td>${DIR[r.dir]}</td><td>${PROTO[r.proto]}</td><td>${cell(r.src,1)}</td><td>${cell(r.dst,1)}</td><td>${icmp?'None':(r.port?`<span class="mono">${r.port}</span><small>${SVC[r.port]||''}</small>`:'Any')}</td><td class="act-${r.act}">${ACT[r.act]}</td></tr>`}).join('');
+  $('acl').innerHTML=rows+`<tr class="imp ${marks?marks[n]:''}"><td class="n">${n+1}</td><td>Both</td><td>Any</td><td>Any</td><td>Any</td><td>Any</td><td class="act-deny">Deny<small>Implicit deny</small></td></tr>`;
+}
+function renderPacket(){
+  const p=Q[S.cur].p;
+  $('pk').innerHTML=`<div class="dirline ${p.dir}">${p.dir==='in'?`${DIR.in}<span class="ar"></span>`:`<span class="ar"></span>${DIR.out}`}</div>
+<div class="hdr"><div class="f"><span>Protocol</span><b>${PROTO[p.proto]}</b></div><div class="f"><span>Destination port</span><b class="mono">${p.proto==='icmp'?'None':esc(p.port)}</b>${p.proto==='icmp'?'':`<span>${SVC[p.port]||''}</span>`}</div>
+<div class="f wide"><span>Source IP</span><b class="mono">${esc(p.src)}</b></div><div class="f wide"><span>Destination IP</span><b class="mono">${esc(p.dst)}</b></div></div>
+<div class="data">Data (a stateless firewall does not look here)</div>`;
+}
+function renderOpts(locked){
+  const k=S.cur,n=Q[k].acl.length,filled=S.rev[k];
+  if(filled){const sol=solve(Q[k]);pick={act:sol.act,rule:sol.i};locked=true}
+  const c=filled?'opt shown':'opt';
+  $('actOpts').innerHTML=['permit','deny'].map(a=>`<button type="button" class="${c}" data-act="${a}" aria-pressed="${pick.act===a}"${locked?' disabled':''}>${ACT[a]}</button>`).join('');
+  $('ruleOpts').innerHTML=[...Array(n+1)].map((_,i)=>`<button type="button" class="${c}" data-rule="${i}" aria-pressed="${pick.rule===i}" aria-label="Rule ${i+1}${i===n?', the implicit deny':''}"${locked?' disabled':''}>${i+1}</button>`).join('');
+  $('filled').hidden=!filled;
+}
+function fullTrace(){
+  const q=Q[S.cur],sol=solve(q),n=q.acl.length,marks=[],steps=[];
+  for(let i=0;i<=n;i++){
+    if(i<sol.i){marks[i]='no';steps.push(`<li><b>Rule ${i+1}: no.</b> Different ${esc(why(q.acl[i],q.p))}.</li>`)}
+    else if(i===sol.i){marks[i]=`hit ${sol.act}`;steps.push(i===n?`<li><b>Rule ${i+1}, the implicit deny: match.</b> No rule above it matched, so the packet is denied.</li>`:`<li><b>Rule ${i+1}: match.</b> Every field in this rule matches the packet, so the firewall applies it: ${ACT[sol.act]}.</li>`)}
+    else marks[i]='skip';
+  }
+  if(sol.i<n)steps.push(`<li class="soft">Rules below rule ${sol.i+1} are never checked.</li>`);
+  renderAcl(marks);
+  return `<p style="margin:0">Here is how the firewall checks this packet:</p><ol>${steps.join('')}</ol>`+(q.note?`<p class="note"><b>Notice:</b> ${esc(q.note)}</p>`:'');
+}
+function hint(c,act){
+  const q=Q[S.cur],sol=solve(q),n=q.acl.length;
+  if(c===sol.i)return `Rule ${c+1} is the rule that decides this packet. Look again at its action.`;
+  if(c===n)return 'This packet never reaches the implicit deny. A rule above it matches the packet first.';
+  const w=why(q.acl[c],q.p);
+  if(w)return `Rule ${c+1} does not match this packet. Different ${esc(w)}.`;
+  return `Rule ${c+1} does match this packet, but a rule above it matches first, so the firewall never reaches rule ${c+1}.`;
+}
+function feedback(){
+  const k=S.cur,last=S.last[k],sol=solve(Q[k]);
+  const ok=last.act===sol.act&&last.rule===sol.i,fb=$('fb');
+  fb.hidden=false;
+  if(ok){const st=S.first[k]&&S.first[k].ok;fb.className='fb ok';fb.innerHTML=`<h3>${st?'Correct on the first try!'+STAR:'Correct.'}</h3>`+fullTrace();return true}
+  if(S.rev[k]){fb.className='fb bad';fb.innerHTML=`<h3>The firewall applies rule ${sol.i+1}: ${ACT[sol.act]}.</h3>`+fullTrace();return false}
+  const marks=[];marks[last.rule]='picked';renderAcl(marks);
+  fb.className='fb bad';
+  fb.innerHTML=`<h3>Not yet.</h3><p style="margin:0">${hint(last.rule,last.act)}</p>`+(last.rule===sol.i?'':`<p class="soft" style="margin:8px 0 0">Start again at rule 1 and compare every field.</p>`);
+  return false;
+}
+function renderScore(){
+  const open=Q.map((_,k)=>k).filter(k=>!S.solved[k]&&!S.rev[k]);
+  $('todo').hidden=!open.length;
+  $('todo').innerHTML=open.length?`<p>Not finished yet: ${open.length} ${open.length===1?'problem':'problems'}. Select a number to go back to it.</p><div class="seg">${open.map(k=>`<button type="button" data-k="${k}" aria-label="Go to problem ${k+1}">${k+1}</button>`).join('')}</div>`:'';
+  const ok=S.solved.filter(Boolean).length,shown=S.rev.filter(Boolean).length,left=Q.length-ok-shown;
+  const stars=S.first.filter(f=>f&&f.ok).length;
+  $('score').innerHTML=`${ok} of ${Q.length} correct`+`<small>${[stars?`${stars} ${stars===1?'star':'stars'} for first-try answers`:'',left?`${left} not finished yet`:'',shown?`answer shown on ${shown}`:''].filter(Boolean).join(', ')||'All problems finished.'}</small>`;
+}
+function show(k){
+  S.cur=k;save();
+  const q=Q[k];
+  $('tier').textContent=`Part ${q.t+1}: ${TIERS[q.t]}`;
+  $('pTitle').textContent=`Problem ${k+1} of ${Q.length}`;
+  $('ctx').textContent=q.ctx;
+  const last=S.last[k];
+  pick=last?{act:last.act,rule:last.rule}:{act:null,rule:null};
+  shown=!!last;
+  renderPacket();renderAcl(null);renderOpts(shown);
+  $('fb').hidden=true;$('err').textContent='';
+  if(shown){const ok=feedback();$('retry').hidden=ok||S.rev[k];$('checkBtn').hidden=true}else{$('retry').hidden=true;$('checkBtn').hidden=false}
+  $('reveal').hidden=!(S.tries[k]>=3&&!(S.last[k]&&S.last[k].ok)&&!S.rev[k]);
+  $('prev').disabled=k===0;
+  $('next').textContent=k===Q.length-1?'Finish: turn in my work':'Next problem';$('next').classList.toggle('main',k===Q.length-1);
+  renderDots();renderScore();
+}
+$('dots').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)show(+b.dataset.k)});
+document.querySelector('.choices').addEventListener('click',e=>{
+  const b=e.target.closest('.opt');if(!b||b.disabled)return;
+  if(b.dataset.act)pick.act=b.dataset.act;else pick.rule=+b.dataset.rule;
+  $('err').textContent='';renderOpts(false);
+});
+$('checkBtn').addEventListener('click',()=>{
+  if(!pick.act||pick.rule===null){$('err').textContent='Choose an action and a rule first.';return}
+  const k=S.cur,sol=solve(Q[k]),ok=pick.act===sol.act&&pick.rule===sol.i;
+  if(!S.first[k])S.first[k]={act:pick.act,rule:pick.rule,ok};
+  S.last[k]={act:pick.act,rule:pick.rule,ok};S.tries[k]++;if(ok)S.solved[k]=true;save();feedback();
+  renderOpts(true);$('checkBtn').hidden=true;$('retry').hidden=ok;$('reveal').hidden=ok||S.tries[k]<3;
+  renderDots();renderScore();$('fb').scrollIntoView({block:'nearest',behavior:'smooth'});
+});
+$('retry').addEventListener('click',()=>{S.last[S.cur]=null;save();pick={act:null,rule:null};renderAcl(null);renderOpts(false);$('fb').hidden=true;$('retry').hidden=true;$('reveal').hidden=true;$('checkBtn').hidden=false});
+$('reveal').addEventListener('click',()=>{const k=S.cur;S.rev[k]=true;if(!S.last[k])S.last[k]={act:null,rule:null,ok:false};save();pick={act:S.last[k].act,rule:S.last[k].rule};renderOpts(true);feedback();$('retry').hidden=true;$('reveal').hidden=true;$('checkBtn').hidden=true});
+$('prev').addEventListener('click',()=>{if(S.cur>0){show(S.cur-1);scrollTo({top:0})}});
+$('next').addEventListener('click',()=>{if(S.cur===Q.length-1){$('foot').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});$('copy').focus({preventScroll:true});$('copy').classList.add('glow');setTimeout(()=>$('copy').classList.remove('glow'),2400);return}show(S.cur+1);scrollTo({top:0})});
+$('todo').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){show(+b.dataset.k);scrollTo({top:0})}});
+$('who').value=S.who;$('who').addEventListener('input',e=>{S.who=e.target.value;save()});
+const fmtPkt=p=>`${DIR[p.dir]} ${PROTO[p.proto]} ${p.src} to ${p.dst}${p.proto==='icmp'?'':':'+p.port}`;
+$('copy').addEventListener('click',async()=>{
+  const ok=S.solved.filter(Boolean).length,first=S.first.filter(f=>f&&f.ok).length;
+  const lines=[`Name: ${S.who.trim()||'(not entered)'}`,`Reading Firewall Rules: ${ok} of ${Q.length} correct`,`(Correct on the first try: ${first}. Answer shown: ${S.rev.filter(Boolean).length}.)`,'',
+    ...Q.map((q,k)=>{const t=S.tries[k],sol=solve(q);const st=S.solved[k]?`correct after ${t} ${t===1?'try':'tries'}`:S.rev[k]?`answer shown after ${t} tries`:t?`not solved yet (${t} ${t===1?'try':'tries'})`:'not started';
+      return `${k+1}. ${fmtPkt(q.p)}: ${st}`+(S.first[k]?`; first answer ${ACT[S.first[k].act]} by rule ${S.first[k].rule+1}`:'')+`; answer ${ACT[sol.act]} by rule ${sol.i+1}`})];
+  const txt=lines.join('\n'),out=$('copyOut');out.value=txt;
+  try{await navigator.clipboard.writeText(txt);$('copyMsg').textContent='Copied. Paste it into Schoology.';out.hidden=false}
+  catch(e){out.hidden=false;out.focus();out.select();$('copyMsg').textContent='Press Ctrl+C (or Cmd+C) to copy the selected text.'}
+});
+$('wipe').addEventListener('click',()=>{$('wipeAsk').hidden=false;$('wipeNo').focus()});
+$('wipeNo').addEventListener('click',()=>{$('wipeAsk').hidden=true;$('wipe').focus()});
+$('wipeYes').addEventListener('click',()=>{
+  S={who:'',cur:0,first:Q.map(()=>null),last:Q.map(()=>null),tries:Q.map(()=>0),rev:Q.map(()=>false),solved:Q.map(()=>false)};
+  try{localStorage.removeItem(KEY)}catch(e){}
+  $('who').value='';$('copyOut').value='';$('copyOut').hidden=true;$('copyMsg').textContent='';$('wipeAsk').hidden=true;
+  show(0);scrollTo({top:0});$('who').focus();
+});
+window.__rd={Q,solve};
+show(Math.min(S.cur||0,Q.length-1));
+}
+</script>
+</body>
+</html>
