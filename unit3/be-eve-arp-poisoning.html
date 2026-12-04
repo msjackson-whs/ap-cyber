@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Be Eve: ARP Poisoning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;600;700&family=Roboto+Mono:wght@400;500&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a caper told one decision at a time; light story, exact networking.
+   IDEA: Eve's mission file — a progress timeline over the office network she is loose inside.
+   PICTURE: the small print-shop LAN with Eve on port 4; an envelope flies when a choice is right.
+   COLOUR and TYPE: navy header in Space Mono; body white and black; laptop amber, router teal, Eve red. Roboto Slab + Roboto Mono.
+   LAYOUT: full-width timeline under the banner; diagram and matching ARP tables left, story and dropdowns right; stacks narrow. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0c0f0d);--ink:light-dark(#121614,#eaf2ec);--mute:light-dark(#55605a,#a3b0a8);
+ --mint:light-dark(#b8f5d0,#1d4a33);--mintInk:light-dark(#0f3b24,#b8f5d0);--soft:light-dark(#f3f6f4,#151a17);
+ --line:light-dark(#c9d1cc,#36403a);--red:light-dark(#c8102e,#ff5c70);--redSoft:light-dark(#fde8eb,#3a1519);
+ --ok:light-dark(#0d7a43,#5fe09a);--okSoft:light-dark(#e3f7ec,#123323);
+ --lap:light-dark(#b4690e,#f0a85a);--lapSoft:light-dark(#fbeccd,#3a2a12);
+ --rtr:light-dark(#0e6b74,#5cd0da);--rtrSoft:light-dark(#d9f0f2,#0f2c2f);
+ --navy:#10233f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Roboto Slab",Georgia,serif;overflow-x:clip}
+.mono{font-family:"Roboto Mono",ui-monospace,Menlo,Consolas,monospace}
+.band{padding:clamp(16px,2.6vw,30px) max(4vw,16px)}
+header.band{background:var(--navy);color:#fff}
+h1{font-family:"Space Mono","Roboto Mono",monospace;font-size:clamp(26px,3.8vw,42px);line-height:1.05;margin:0 0 8px;letter-spacing:-.01em}
+header p{margin:0;max-width:none;color:#dbe6f5;font-size:16px}
+main{max-width:1240px;margin:0 auto}
+
+/* timeline */
+.tlwrap{border-bottom:1px solid var(--line);background:var(--soft)}
+.timeline{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:1240px;margin:0 auto;padding:16px max(4vw,16px) 14px;gap:0}
+.tl{flex:1 0 auto;min-width:104px;text-align:center;position:relative}
+.tl::before{content:"";position:absolute;top:16px;left:-50%;width:100%;height:3px;background:var(--line);z-index:0}
+.tl:first-child::before{display:none}
+.tl.done::before,.tl.now::before{background:var(--ok)}
+.tl .dot{position:relative;z-index:1;width:34px;height:34px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:var(--bg);border:2px solid var(--line);font:600 14px "Roboto Mono",monospace;color:var(--mute)}
+.tl.now .dot{border-color:var(--ink);color:var(--ink)}
+.tl.done .dot{background:var(--ok);border-color:var(--ok);color:#06240f}
+.tl .lab{margin-top:7px;font-size:12.5px;color:var(--mute);line-height:1.25}
+.tl.now .lab{color:var(--ink);font-weight:700}
+.tl.done .lab{color:var(--ink)}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:24px;align-items:start}
+.grid.solo{grid-template-columns:minmax(0,1fr)}
+@media(max-width:920px){.grid{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--soft);aspect-ratio:760/420}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.node rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
+.node.lap rect{stroke:var(--lap);stroke-width:2}
+.node.rtr rect{stroke:var(--rtr);stroke-width:2}
+.node.eve rect{stroke:var(--red);stroke-width:2.5}
+.node.off{opacity:.3}
+.node.fooled rect{stroke:var(--red);stroke-dasharray:6 4;stroke-width:2.5;fill:var(--redSoft)}
+.node text{fill:var(--ink)}.node .t{font:700 15px "Roboto Slab",serif}.node .s{font:11.5px "Roboto Mono",monospace;fill:var(--mute)}
+.node.lap .t{fill:var(--lap)}.node.rtr .t{fill:var(--rtr)}.node.eve .t{fill:var(--red)}
+.link{stroke:var(--line);stroke-width:3}.link.off{opacity:.25}
+.port circle{fill:var(--bg);stroke:var(--ink);stroke-width:1.2}.port text{font:700 12px "Roboto Mono",monospace;fill:var(--ink)}
+.env rect{fill:#fff;stroke:#121614;stroke-width:1.6}.env polyline{fill:none;stroke:#121614;stroke-width:1.4}
+.env.f rect{fill:#ffd5db;stroke:#c8102e}.env.f polyline{stroke:#c8102e}
+.tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+@media(max-width:600px){.tables{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.card h3{font-size:13px;margin:0 0 6px;font-weight:700;display:flex;align-items:center;gap:6px}
+.card--lap{border-left:5px solid var(--lap)}.card--lap h3{color:var(--lap)}
+.card--rtr{border-left:5px solid var(--rtr)}.card--rtr h3{color:var(--rtr)}
+.dot-sm{width:10px;height:10px;border-radius:50%;flex:none}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--mute);font-weight:600}
+td{font-family:"Roboto Mono",monospace;font-size:12.5px}
+tr.bad td{background:var(--redSoft);color:var(--red)}
+.panel{border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-height:360px}
+.kicker{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:0}
+h2{font-size:25px;line-height:1.15;margin:4px 0 12px}
+.story p{margin:0 0 12px;font-size:17px}
+.aside{font-size:14px;color:var(--mute);border-left:3px solid var(--mint);padding-left:10px;margin:0 0 12px}
+.intro{font-size:16.5px;margin:0 0 4px}
+.decision{margin:14px 0}
+.decision .q{font-weight:600;font-size:16px;margin:0 0 6px}
+select{font:15px "Roboto Slab",serif;width:100%;min-height:46px;border:2px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink);cursor:pointer}
+select.right{border-color:var(--ok);background:var(--okSoft)}
+select.wrong{border-color:var(--red);background:var(--redSoft)}
+select:disabled{cursor:default;opacity:1}
+.btn{font:600 15px "Roboto Slab",serif;min-height:46px;padding:10px 20px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.msg{border-radius:10px;padding:11px 13px;margin-top:14px;font-size:15.5px}
+.msg.no{background:var(--redSoft);color:var(--ink);border-left:5px solid var(--red)}
+.msg.ok{background:var(--okSoft);color:var(--ink);border-left:5px solid var(--ok)}
+.msg b{display:block;margin-bottom:3px}
+.capture{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;font:12.5px/1.5 "Roboto Mono",monospace}
+.capture .caphead{background:var(--soft);padding:6px 10px;font-weight:500;color:var(--mute);border-bottom:1px solid var(--line)}
+.caprow{padding:5px 10px;display:flex;gap:8px;align-items:baseline;border-bottom:1px solid var(--line)}
+.caprow:last-child{border-bottom:0}
+.caprow .ic{flex:none;font-weight:700}
+.caprow.read .ic{color:var(--ok)}.caprow.enc{background:var(--redSoft)}.caprow.enc .ic{color:var(--red)}
+.caprow .txt{overflow-wrap:anywhere}
+.prog{height:8px;border-radius:999px;background:var(--soft);border:1px solid var(--line);overflow:hidden;margin-top:16px}
+.prog i{display:block;height:100%;background:var(--ok);transition:width .3s}
+/* quiz */
+.quiz{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.quiz .q{font-weight:600;margin:0 0 8px}
+.opts{display:grid;gap:8px}
+.opts button{font:15px "Roboto Slab",serif;text-align:left;min-height:44px;padding:9px 12px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.opts button.right{background:var(--okSoft);border-color:var(--ok);color:var(--ok);font-weight:700}
+.opts button.wrong{background:var(--redSoft);border-color:var(--red);color:var(--red)}
+.opts button:disabled{cursor:default}
+.why{margin-top:8px;font-size:14.5px;background:var(--soft);border-radius:8px;padding:0;max-height:0;overflow:hidden;transition:max-height .2s,padding .2s}
+.why.show{padding:9px 11px;max-height:400px}
+@media (prefers-reduced-motion:reduce){.prog i,.why{transition:none}}
+.finish{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.finish .q{font-weight:600;margin:0 0 8px}
+input{font:16px "Roboto Slab",serif;width:100%;min-height:46px;border:2px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink)}
+.status{font-size:14px;color:var(--mute)}
+.copybox2{width:100%;min-height:52px;font:13px "Roboto Mono",monospace;margin-top:10px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+.codebox{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.codelabel{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.code{font:700 26px "Space Mono","Roboto Mono",monospace;letter-spacing:.03em;background:var(--mint);color:var(--mintInk);border-radius:10px;padding:12px 16px;margin:6px 0 8px;user-select:all;overflow-wrap:anywhere}
+.codehint{font-size:14px;color:var(--mute);margin:0 0 4px}
+.verify{max-width:1240px;margin:20px auto 0;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.verify summary{cursor:pointer;padding:12px 16px;font-size:14px;color:var(--mute)}
+.verify .vbody{padding:0 16px 16px;display:grid;gap:12px}
+.verify label{display:grid;gap:5px;font-size:13px;color:var(--mute)}
+.vok{color:var(--ok);font-weight:700}.vno{color:var(--red);font-weight:700}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header class="band">
+ <h1>Be Eve: ARP Poisoning</h1>
+ <p>You are the attacker. At each step, use the menus to choose who Eve targets and what her forged message claims. Choose wrong and the network will tell you what would really happen. The goal is to see exactly who an ARP poisoning attack has to fool, so you can recognize and stop it.</p>
+</header>
+<div class="tlwrap"><div class="timeline" id="timeline"></div></div>
+<main class="band">
+ <div class="grid">
+  <div id="stage">
+   <div class="fig"><svg id="svg" viewBox="0 0 760 420" role="img" aria-label="The Sunny Day Print Shop network"></svg></div>
+   <div class="tables" id="tables"></div>
+  </div>
+  <div class="panel" id="panel" aria-live="polite"></div>
+ </div>
+ <details class="verify"><summary>For the teacher: verify a completion code</summary>
+  <div class="vbody">
+   <label>Student name (exactly as they typed it)<input id="vname" autocomplete="off"></label>
+   <label>Completion code<input id="vcode" autocomplete="off" placeholder="ARP-4OF4-XXXXX"></label>
+   <div class="row"><button class="btn" id="vcheck">Check</button></div>
+   <div id="vout" class="status"></div>
+  </div>
+ </details>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const AA='AA:AA:AA:AA:AA:AA',BB='BB:BB:BB:BB:BB:BB',CC='CC:CC:CC:CC:CC:CC',EE='EE:EE:EE:EE:EE:EE';
+const LAP='192.168.1.10',PRN='192.168.1.20',RTR='192.168.1.1',EVE='192.168.1.66',WEB='93.184.216.34';
+
+const N={
+ laptop:{x:112,y:92,t:"Owner's laptop",s:[LAP,AA],cls:'lap'},
+ printer:{x:112,y:328,t:'Printer',s:[PRN,BB]},
+ sw:{x:372,y:210,t:'Switch',s:['ports 1 to 4'],w:130},
+ eve:{x:372,y:362,t:'Eve (you)',s:[EVE,EE],eve:1},
+ router:{x:624,y:210,t:'Router',s:[RTR,CC],cls:'rtr'},
+ web:{x:624,y:62,t:'Bid website',s:['example.com',WEB],w:170}
+};
+const LINKS=[['laptop','sw',1],['printer','sw',2],['sw','router',3],['sw','eve',4],['router','web']];
+const svg=$('svg');let layer,token=0;
+const S={step:0,plugged:false,fooled:[],q:{},wrong:{}};
+
+function draw(){
+ let h='';
+ LINKS.forEach(([a,b])=>{const A=N[a],B=N[b];h+=`<line class="link${b==='eve'&&!S.plugged?' off':''}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>`;});
+ LINKS.forEach(([a,b,p])=>{if(!p)return;const A=N[a],B=N[b];const X=A.x+(B.x-A.x)*.3,Y=A.y+(B.y-A.y)*.3;
+  h+=`<g class="port"><circle cx="${X}" cy="${Y}" r="11"/><text x="${X}" y="${Y+4}" text-anchor="middle">${p}</text></g>`;});
+ for(const [id,d] of Object.entries(N)){const w=d.w||176,hh=d.s.length>1?70:54,y0=d.y-hh/2+20;
+  const cls=['node',d.cls||'',d.eve?'eve':'',(id==='eve'&&!S.plugged)?'off':'',S.fooled.includes(id)?'fooled':''].filter(Boolean).join(' ');
+  h+=`<g class="${cls}"><rect x="${d.x-w/2}" y="${d.y-hh/2}" width="${w}" height="${hh}" rx="10"/><text class="t" x="${d.x}" y="${y0}" text-anchor="middle">${esc(d.t)}</text>`;
+  d.s.forEach((s,i)=>h+=`<text class="s" x="${d.x}" y="${y0+17+i*15}" text-anchor="middle">${esc(s)}</text>`);h+='</g>';}
+ svg.innerHTML=h+'<g id="layer"></g>';layer=svg.querySelector('#layer');
+}
+function fly(path,forged,tok){
+ if(tok!==token)return;const pts=path.map(id=>N[id]);
+ const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','env'+(forged?' f':''));
+ g.innerHTML='<rect width="28" height="19" rx="2"/><polyline points="0,0 14,10 28,0"/>';layer.appendChild(g);
+ const seg=pts.length-1,dur=560*seg,t0=performance.now();
+ const f=t=>{if(tok!==token){g.remove();return;}const p=Math.min(1,(t-t0)/dur),s=p*seg,i=Math.min(seg-1,Math.floor(s)),u=s-i,a=pts[i],b=pts[i+1];
+  g.setAttribute('transform',`translate(${a.x+(b.x-a.x)*u-14},${a.y+(b.y-a.y)*u-10})`);if(p<1)requestAnimationFrame(f);else setTimeout(()=>g.remove(),280);};
+ requestAnimationFrame(f);
+}
+const run=(path,forged)=>{token++;if(reduce)return;fly(path,forged,token);};
+
+function tables(){
+ const lp=S.fooled.includes('laptop'),rp=S.fooled.includes('router');
+ $('tables').innerHTML=`<div class="card card--lap"><h3><span class="dot-sm" style="background:var(--lap)"></span>Owner's laptop — ARP table</h3><table><thead><tr><th>IP address</th><th>is at MAC</th></tr></thead><tbody>
+  <tr class="${lp?'bad':''}"><td>${RTR}</td><td>${lp?EE:CC}</td></tr></tbody></table></div>
+  <div class="card card--rtr"><h3><span class="dot-sm" style="background:var(--rtr)"></span>Router — ARP table</h3><table><thead><tr><th>IP address</th><th>is at MAC</th></tr></thead><tbody>
+  <tr class="${rp?'bad':''}"><td>${LAP}</td><td>${rp?EE:AA}</td></tr><tr><td>${PRN}</td><td>${BB}</td></tr></tbody></table></div>`;
+}
+const PLAN=['Get on LAN','Fool laptop','Fool router','Stay hidden','Read traffic','Stop it'];
+function timeline(ps){
+ $('timeline').innerHTML=PLAN.map((t,i)=>{const st=i<ps?'done':i===ps?'now':'';
+  return `<div class="tl ${st}"><div class="dot">${i<ps?'&#10003;':i+1}</div><div class="lab">${esc(t)}</div></div>`;}).join('');
+}
+
+const CAPTURE=`<div class="capture"><div class="caphead">Capture on Eve's machine — 2:02 PM, the owner submits the bid</div>
+<div class="caprow read"><span class="ic">&#10003;</span><span class="txt">14:02:11  laptop &rarr; DNS: who is example.com?</span></div>
+<div class="caprow read"><span class="ic">&#10003;</span><span class="txt">14:02:11  DNS &rarr; laptop: example.com is 93.184.216.34</span></div>
+<div class="caprow read"><span class="ic">&#10003;</span><span class="txt">14:02:12  laptop &rarr; 93.184.216.34 : 443 &nbsp; TCP connection opened</span></div>
+<div class="caprow enc"><span class="ic">&#128274;</span><span class="txt">14:02:13  laptop &rarr; 93.184.216.34 &nbsp; TLS: 9f3a2b7e&hellip;c21d &nbsp; (encrypted &mdash; the bid amount is in here)</span></div></div>`;
+
+const TARGETS=['— choose a device —',"Owner's laptop ("+LAP+")",'Printer ('+PRN+')','Router ('+RTR+')','Bid website ('+WEB+')'];
+
+// completion code: derived from the student's name + score, salted. Readable score, fingerprint tail.
+const SALT='sunnyday-arp-v1';
+const h32=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193);}return h>>>0;};
+const normName=n=>n.trim().toLowerCase().replace(/\s+/g,' ');
+const codeFor=(name,score,total)=>{const tail=(h32(normName(name)+'|'+score+'|'+total+'|'+SALT).toString(36).toUpperCase()+'00000').slice(0,5);return 'ARP-'+score+'OF'+total+'-'+tail;};
+
+const STEPS=[
+ {type:'story',planStep:0,stageHidden:true,kicker:'Before we start',title:'What is ARP?',
+  body:[
+   "Every device on a local network has two addresses: an IP address like 192.168.1.10, and a MAC address like AA:AA:AA:AA:AA:AA burned into its network hardware.",
+   "When one device needs to send data to another on the same network, it knows the IP but not the MAC. ARP (Address Resolution Protocol) is how it asks: \"Who has 192.168.1.1? Tell me your MAC address.\" The device with that IP answers, and the sender saves the pairing in its ARP table.",
+   "Here is the weakness this whole activity turns on: a device believes an ARP reply even if it never asked for one, and even if the reply is a lie. Nothing checks whether a reply is true. Eve is about to abuse exactly that."
+  ],cta:"Let's get started"},
+ {type:'story',planStep:0,kicker:'Mission file',title:'The motive',
+  body:[
+   "Eve runs a small print shop across town from Sunny Day Print. Both shops are bidding for the same job this afternoon: printing the programs for the city marathon. Whoever bids lower wins.",
+   "Eve wants to see Sunny Day's bid before she sends her own, so she can come in one dollar under it. The bid will be submitted from the owner's laptop to the contract website today.",
+   "To read that traffic, Eve needs to sit in the middle of it: she wants the laptop's messages to pass through her machine on the way to the router."
+  ],cta:'How did Eve get in?'},
+ {type:'story',planStep:0,kicker:'The setup',title:'Getting onto the network',
+  body:[
+   "Last week Eve came in as a customer and noticed an open network jack on the wall by the front counter. Today she plugs a small computer into it while picking up an order. Nobody looks twice.",
+   "Her machine is now on the same local network as the laptop, the printer, and the router. That is the one thing ARP poisoning requires, and the hardest part to arrange in real life. On this practice network we will assume she managed it."
+  ],aside:"Notice what she needed: physical access to the local network. That is also the first place to stop her.",
+  onEnter:()=>{S.plugged=true;},cta:'Eve is in. Start the attack'},
+
+ {type:'choice',planStep:1,kicker:'Step 1',title:'Fool the laptop',lead:'That works.',
+  intro:"ARP is how a device finds the MAC address behind an IP address. It trusts any reply it receives, even one it never asked for. Eve sends a forged ARP reply so the laptop sends its traffic to her instead of the real router.",
+  selects:[
+   {q:'Who should Eve send this forged reply to?',options:TARGETS,correct:1,
+    fb:{3:"The router is Eve's second target, not her first. Right now she wants the laptop to start sending its traffic to her, so the lie has to land in the laptop's ARP table.",
+        2:"The printer is not involved in the bid. Fooling it gains Eve nothing.",
+        4:"The website is out on the internet, not on this local network. Eve can only poison ARP tables on her own local network."}},
+   {q:'Who should this forged reply claim to be from?',
+    options:['— choose an identity —',"The router — so 192.168.1.1 now points to Eve's MAC ("+EE+")","The laptop — so 192.168.1.10 points to Eve's MAC","The website — so 93.184.216.34 points to Eve's MAC"],correct:1,
+    fb:{2:"The laptop already knows its own address. To redirect its outbound traffic, Eve has to impersonate the device the laptop sends through: the router.",
+        3:"The laptop reaches the website through the router, so on this network it only ever looks up the router's MAC. Impersonating the website changes nothing here."}}],
+  success:"The laptop believes it and overwrites its ARP table: the router's IP now points at Eve's MAC. From now on, every packet the laptop sends toward the router is addressed, at the frame level, to Eve.",
+  onPass:()=>{run(['eve','sw','laptop'],true);}},
+
+ {type:'choice',planStep:2,kicker:'Step 2',title:'Fool the router',lead:'That works.',
+  intro:"Now the laptop's outbound traffic comes to Eve. But replies from the website still go to the real laptop, because the router's ARP table is still correct. To sit in the middle both ways, Eve poisons the other end too.",
+  selects:[
+   {q:'Who is Eve\'s second target?',options:TARGETS,correct:3,
+    fb:{1:"The laptop is already fooled. Eve now needs the return traffic, which the router sends. So the router is the one to lie to next.",
+        2:"The printer still has nothing to do with the bid.",
+        4:"Still out on the internet, still out of reach for ARP."}},
+   {q:'Who should this forged reply claim to be from?',
+    options:['— choose an identity —',"The laptop — so 192.168.1.10 now points to Eve's MAC ("+EE+")","The router — so 192.168.1.1 points to Eve's MAC","The printer — so 192.168.1.20 points to Eve's MAC"],correct:1,
+    fb:{2:"That is who she is lying to. The router does not need to be told where it itself is; it needs to be fooled about where the laptop is. So the reply should claim to be from the laptop.",
+        3:"The printer is not carrying the bid, so impersonating it does nothing for Eve."}}],
+  success:"Both ends are poisoned now. The laptop thinks Eve is the router, and the router thinks Eve is the laptop. Every message in the conversation passes through Eve's machine.",
+  onPass:()=>{run(['eve','sw','router'],true);}},
+
+ {type:'choice',planStep:3,kicker:'Step 3',title:'Stay invisible',lead:'That works.',
+  intro:"Eve catches the laptop's packet for the website. If the owner's page stops loading, he will get suspicious. So she reads the packet and forwards it on to the real router, so the bid still goes through. She wraps it in a new frame to send it.",
+  selects:[
+   {q:'When Eve forwards the packet, what source MAC does she put on the frame?',
+    options:['— choose a source MAC —',"Eve's own MAC ("+EE+')',"The laptop's MAC ("+AA+')',"The router's MAC ("+CC+')'],correct:1,
+    fb:{2:"Tempting, but it backfires. The switch learns which port a device is on from the source MAC of its frames. If Eve's frames claim the laptop's MAC, the switch decides the laptop moved to Eve's port, and the laptop's own frames keep moving it back. That flip-flopping is loud and easy to spot. The forging all happens in the ARP replies; the frames Eve forwards use her real MAC.",
+        3:"Same problem: claiming the router's MAC confuses the switch about where the router is. Eve's forwarded frames should use her own MAC."}}],
+  success:"Eve forwards the packet with her own MAC as the source, so the switch stays accurate and the attack stays quiet. The page loads normally. Eve is reading everything in between, and neither side can tell.",
+  onPass:()=>{run(['eve','sw','router','web'],false);}},
+
+ {type:'choice',planStep:4,kicker:'Step 4',title:'Read the traffic',lead:'Correct.',
+  intro:"Eve is in the middle, so she records the traffic as the owner submits the marathon bid at 2:02 PM. Here is what her capture shows:",
+  preHTML:CAPTURE,
+  selects:[
+   {q:'Reading the capture, what can Eve actually get from the bid submission?',
+    options:['— choose —',"That the laptop connected to example.com, but not the bid amount","The full bid amount, in plain text","Nothing — the capture is useless to her"],correct:1,
+    fb:{2:"Look at the last line: that packet is marked TLS, which is HTTPS. Its contents are encrypted, so Eve sees the connection to example.com but not the bid amount inside it.",
+        3:"Not useless — the first three lines are plain text. Eve can see the laptop looked up example.com and connected to it. Only the encrypted TLS payload is beyond her."}}],
+  success:"Eve's position gets her the metadata — who the laptop talked to, and when — but the bid itself is marked TLS, so HTTPS has encrypted it. Even a fully successful ARP poisoning attack runs into the wall of encryption.",
+  onPass:()=>{run(['laptop','sw','eve'],false);}},
+
+ {type:'choice',planStep:5,kicker:'Now defend',title:'Stop Eve',lead:'Correct.',next:'Ready to test your knowledge?',
+  intro:"Here is the uncomfortable part: the attack worked, it stayed quiet, and only HTTPS saved the bid. Sunny Day never knew — attacks like this rarely set off an alarm, which is exactly why you harden a network before one happens, not after. So step out of Eve's shoes: knowing what you now know, what would stop an attack like this?",
+  selects:[
+   {q:'Which change would stop Eve\'s forged ARP replies from being believed?',
+    options:['— choose a defense —','Dynamic ARP Inspection on the switch','A longer Wi-Fi password',"Antivirus on the owner's laptop",'A faster switch with more ports'],correct:1,
+    fb:{2:"A better password keeps strangers off the Wi-Fi, but Eve used a wall jack, and a password does nothing about forged ARP replies once someone is on the network.",
+        3:"Antivirus looks for malicious files. ARP poisoning uses no file — it happens at the network layer, below what antivirus watches.",
+        4:"Switch speed and port count have nothing to do with whether a forged ARP reply is believed."}}],
+  success:"Dynamic ARP Inspection checks each ARP reply against known IP-to-MAC pairings and drops the forged ones. Static ARP entries on critical devices do the same, and controlling access to network jacks would have stopped Eve before she started.",
+  onPass:()=>{}},
+
+ {type:'quiz',planStep:6,kicker:'Debrief',title:'Check your understanding',
+  intro:"Eve pulled off ARP poisoning, and HTTPS still kept the bid secret. Answer all four correctly to finish — if you miss one, just try again. Your completion code appears once all four are right.",
+  questions:[
+   {q:'To sit in the middle of the whole conversation, which devices must Eve poison?',
+    opts:['Just the laptop','Just the router','Both the laptop and the router','All four devices on the network'],ans:2,
+    why:"The laptop must be fooled so its traffic goes to Eve, and the router must be fooled so the replies come back through her. Poison only one and she sees half the conversation."},
+   {q:"When Eve poisons the laptop, what changes in the laptop's ARP table?",
+    opts:["The router's IP now points to Eve's MAC","Eve's IP now points to the router's MAC","The laptop's own MAC address changes","The website's entry is deleted"],ans:0,
+    why:"ARP poisoning overwrites the entry for a device the victim relies on. The laptop still aims for 192.168.1.1, but that IP now resolves to Eve's MAC."},
+   {q:'Eve forwards captured traffic using her own MAC as the source. Why not the laptop\'s?',
+    opts:['Her own MAC is faster',"Using the laptop's MAC would confuse the switch about which port the laptop is on",'ARP requires it',"It makes no difference which she uses"],ans:1,
+    why:"The switch learns ports from the source MAC of each frame. Borrowing the laptop's MAC makes the switch think the laptop moved to Eve's port, and the constant flip-flop is easy to detect."},
+   {q:'Eve ran the attack but could not read the bid amount. What protected it?',
+    opts:['A firewall','The bid was sent over HTTPS, so its contents were encrypted','Antivirus software','The switch blocked her'],ans:1,
+    why:"ARP poisoning put Eve in the middle, but HTTPS encrypts the contents. She saw that the laptop connected to the bid site, not what it sent. Being in the middle is not the same as being able to read everything."}
+  ]}
+];
+
+const panel=$('panel');
+function render(){
+ const st=STEPS[S.step];
+ if(st.onEnter)st.onEnter();
+ // deterministic world state from step index (step 0 is the ARP primer)
+ S.plugged=S.step>=2;
+ S.fooled=[];if(S.step>=4)S.fooled.push('laptop');if(S.step>=5)S.fooled.push('router');
+ draw();tables();timeline(st.planStep);
+ const hideStage=st.type==='quiz'||st.stageHidden===true;
+ $('stage').classList.toggle('hide',hideStage);
+ document.querySelector('.grid').classList.toggle('solo',hideStage);
+ const prog=`<div class="prog"><i style="width:${Math.round(S.step/(STEPS.length-1)*100)}%"></i></div>`;
+ const backBtn=S.step>0?'<button class="btn" id="back">Back</button>':'';
+
+ if(st.type==='story'){
+  panel.innerHTML=`<p class="kicker">${esc(st.kicker)}</p><h2>${esc(st.title)}</h2>
+   <div class="story">${st.body.map(p=>`<p>${esc(p)}</p>`).join('')}${st.aside?`<p class="aside">${esc(st.aside)}</p>`:''}</div>
+   <div class="row">${backBtn}<button class="btn primary" id="go">${esc(st.cta)}</button></div>${prog}`;
+  $('go').onclick=()=>{S.step++;render();};
+  if($('back'))$('back').onclick=()=>{S.step--;render();};
+  return;
+ }
+ if(st.type==='quiz'){
+  let h=`<p class="kicker">${esc(st.kicker)}</p><h2>${esc(st.title)}</h2><p class="intro">${esc(st.intro)}</p>`;
+  st.questions.forEach((q,i)=>{const order=shuffle(q.opts.map((_,j)=>j));
+   h+=`<div class="quiz"><p class="q">${i+1}. ${esc(q.q)}</p><div class="opts">${order.map(j=>`<button data-q="${i}" data-j="${j}">${esc(q.opts[j])}</button>`).join('')}</div><div class="why" id="why${i}"></div></div>`;});
+  h+=`<div id="score" class="msg ok hide"></div>
+   <div id="finish" class="finish hide"><p class="q">Enter your name, then generate your completion code. Type your name the way you want it recorded — you can generate it only once.</p>
+    <input id="qname" placeholder="Your name" autocomplete="name" value="${esc(S.name||'')}">
+    <div class="row"><button class="btn primary" id="gencode">Generate my code</button><span class="status" id="copystat"></span></div>
+    <div id="codebox" class="codebox hide"><div class="codelabel">Your completion code</div><div class="code" id="codeval"></div>
+     <p class="codehint">Copy this and paste it into your Schoology submission so your teacher can check it. Copying includes your name.</p>
+     <div class="row"><button class="btn" id="copycode">Copy for Schoology</button><span class="status" id="copystat2"></span></div>
+     <textarea id="copyfb" class="copybox2 hide" readonly aria-label="Your submission line, ready to copy"></textarea></div></div>
+   <div class="row">${backBtn}<button class="btn" id="restart">Start over</button></div>${prog}`;
+  panel.innerHTML=h;
+  const total=st.questions.length;
+  const solvedCount=()=>st.questions.filter((q,i)=>S.q[i]).length;
+  const allSolved=()=>solvedCount()===total;
+  const subLine=nm=>'Be Eve: ARP Poisoning — Name: '+nm+' — Code: '+codeFor(nm,total,total);
+  const showCodeState=()=>{const qn=$('qname');if(!qn)return;
+   if(S.codeSent){qn.readOnly=true;$('gencode').classList.add('hide');$('codebox').classList.remove('hide');$('codeval').textContent=codeFor(S.name,total,total);}
+   else{qn.readOnly=false;$('gencode').classList.remove('hide');$('codebox').classList.add('hide');}};
+  const apply=()=>{st.questions.forEach((q,i)=>{const solved=!!S.q[i],wrongs=S.wrong[i]||[];
+    panel.querySelectorAll(`.opts button[data-q="${i}"]`).forEach(b=>{const j=+b.dataset.j;
+     b.classList.toggle('right',solved&&j===q.ans);b.classList.toggle('wrong',wrongs.includes(j));
+     b.disabled=solved||wrongs.includes(j);});
+    const w=$('why'+i);
+    if(solved){w.innerHTML=`<b>Correct.</b> ${esc(q.why)}`;w.classList.add('show');}
+    else if(wrongs.length){w.innerHTML='<b>Not quite — try again.</b>';w.classList.add('show');}
+    else{w.classList.remove('show');w.innerHTML='';}});
+   if(allSolved()){const el=$('score');el.classList.remove('hide');el.innerHTML='<b>All four correct. Nice work.</b>Enter your name below and generate your completion code.';
+    $('finish').classList.remove('hide');showCodeState();}
+   else{$('score').classList.add('hide');$('finish').classList.add('hide');}
+  };
+  panel.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{const i=+b.dataset.q,j=+b.dataset.j;
+   if(S.q[i])return;const q=st.questions[i];
+   if(j===q.ans)S.q[i]=true;else{S.wrong[i]=S.wrong[i]||[];if(!S.wrong[i].includes(j))S.wrong[i].push(j);}
+   apply();});
+  const qn=$('qname');if(qn)qn.oninput=()=>{S.name=qn.value;};
+  $('gencode').onclick=()=>{const nm=(($('qname').value)||'').trim();
+   if(!nm){$('copystat').textContent='Enter your name first.';$('qname').focus();return;}
+   S.name=nm;S.codeSent=true;$('copystat').textContent='';showCodeState();};
+  $('copycode').onclick=async()=>{const txt=subLine(S.name);
+   try{await navigator.clipboard.writeText(txt);$('copystat2').textContent='Copied — paste it into your Schoology submission.';}
+   catch(e){const t=$('copyfb');t.value=txt;t.classList.remove('hide');t.focus();t.select();$('copystat2').textContent='Press Ctrl+C (or Cmd+C) to copy the line below, then paste it into Schoology.';}
+  };
+  apply();
+  $('restart').onclick=()=>{S.step=0;S.q={};S.wrong={};S.codeSent=false;render();};
+  if($('back'))$('back').onclick=()=>{S.step--;render();};
+  return;
+ }
+ // choice
+ let h=`<p class="kicker">${esc(st.kicker)}</p><h2>${esc(st.title)}</h2><p class="intro">${esc(st.intro)}</p>`;
+ if(st.preHTML)h+=st.preHTML;
+ st.selects.forEach((sel,i)=>{const order=shuffle(sel.options.map((_,j)=>j).slice(1));
+  const opts=`<option value="0">${esc(sel.options[0])}</option>`+order.map(j=>`<option value="${j}">${esc(sel.options[j])}</option>`).join('');
+  h+=`<div class="decision"><p class="q">${esc(sel.q)}</p><select id="sel${i}">${opts}</select></div>`;});
+ h+=`<div id="fb"></div><div class="row" id="ctrls">${backBtn}<button class="btn primary" id="check">Check</button></div>${prog}`;
+ panel.innerHTML=h;
+ if($('back'))$('back').onclick=()=>{S.step--;render();};
+ $('check').onclick=()=>{
+  let allRight=true,firstFb='';
+  st.selects.forEach((sel,i)=>{const el=$('sel'+i),v=+el.value;el.classList.remove('right','wrong');
+   if(v===sel.correct)el.classList.add('right');
+   else{allRight=false;el.classList.add('wrong');if(!firstFb)firstFb=(sel.fb&&sel.fb[v])||(v===0?'Pick an option from the menu.':'Not quite. Think about who needs to believe the lie.');}});
+  if(allRight){
+   st.selects.forEach((sel,i)=>$('sel'+i).disabled=true);
+   if(st.onPass)st.onPass();
+   // show the step's effect immediately
+   if(st.title==='Fool the laptop')S.fooled=['laptop'];
+   else if(st.title==='Fool the router')S.fooled=['laptop','router'];
+   tables();draw();
+   $('fb').innerHTML=`<div class="msg ok"><b>${esc(st.lead||'Correct.')}</b>${esc(st.success)}</div>`;
+   const nextLabel=st.next||(S.step<STEPS.length-1?'Next step':'Finish');
+   $('check').remove();
+   const adv=document.createElement('button');adv.className='btn primary';adv.textContent=nextLabel;
+   $('ctrls').appendChild(adv);adv.onclick=()=>{S.step++;render();};
+  }else{$('fb').innerHTML=`<div class="msg no"><b>The network rejects that.</b>${esc(firstFb)}</div>`;}
+ };
+}
+$('vcheck').onclick=()=>{
+ const nm=(($('vname').value)||'').trim(),code=(($('vcode').value)||'').trim().toUpperCase();
+ const out=$('vout');
+ const m=code.match(/^ARP-(\d+)OF(\d+)-([A-Z0-9]{5})$/);
+ if(!nm){out.className='status vno';out.textContent='Enter the student name.';return;}
+ if(!m){out.className='status vno';out.textContent='That is not a valid code format (expected ARP-#OF#-XXXXX).';return;}
+ const score=+m[1],total=+m[2];
+ if(codeFor(nm,score,total)===code){out.className='status vok';out.textContent=`Valid. ${nm} completed the activity.`;}
+ else{out.className='status vno';out.textContent='Does not match. Check the name is spelled exactly as the student typed it, or the code may be altered.';}
+};
+render();
+}
+</script>
+</body>
+</html>
