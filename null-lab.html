@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Null Lab</title>
+<meta name="claude:search" content="A step-by-step Java lesson about null for a data structures class. Students predict what short code snippets do before seeing the real output, step through programs while box-and-arrow diagrams update, and read short programs to spot where null causes a crash. It looks like a code editor and console on a white page with a cobalt header, and ends with a results summary to copy and submit. Similar to a predict-then-run worksheet or an interactive tracing lab.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;600;700&family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday classroom lab: calm, clear, one step at a time
+   IDEA an IDE bench: editor pane beside a console that stays dark until you commit
+   PICTURE the code and console pair, and box-and-arrow diagrams that redraw per line
+   COLOUR white ground, ink, cobalt header and selection, red for crashes
+   TYPE Roboto Slab for everything readable, Roboto Mono for code
+   LAYOUT cobalt band with title and progress, one centred lesson column; panes stack under 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121418);--ink:light-dark(#16181d,#eceef2);--mute:light-dark(#596069,#9ba2ad);--line:light-dark(#d5d9df,#30353e);--panel:light-dark(#f2f4f7,#1b1e24);--acc:light-dark(#2340c9,#8ea2ff);--accInk:light-dark(#ffffff,#0c1022);--tint:light-dark(#e9edfd,#1d2547);--bad:light-dark(#c42f1c,#ff7d6b);--badTint:light-dark(#fdecea,#3a1d1a);--band:light-dark(#2340c9,#1a2a7c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Roboto Slab",Georgia,serif;overflow-x:clip}
+code,pre,.mono{font-family:"Roboto Mono",ui-monospace,Menlo,Consolas,monospace}
+h1,h2,h3{line-height:1.12;letter-spacing:-.015em;text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--band);color:#fff;padding:22px max(5vw,16px) 18px}
+.top .in{max-width:940px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px}
+.top h1{font-size:clamp(30px,5vw,44px);font-weight:700}
+.top h1 span{font-family:"Roboto Mono",monospace;font-weight:600;background:#fff;color:#2340c9;padding:0 .2em;border-radius:6px}
+.who{font-size:15px;opacity:.9}
+.prog{max-width:940px;margin:16px auto 0;display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:14px;padding:5px 11px;border-radius:99px;border:1.5px solid rgba(255,255,255,.45);color:#fff;white-space:nowrap}
+.chip.on{background:#fff;color:#1a2a7c;border-color:#fff;font-weight:700}
+.chip.done{background:rgba(255,255,255,.18)}
+.bar{max-width:940px;margin:12px auto 0;height:6px;background:rgba(255,255,255,.25);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;transition:width .4s}
+</style>
+<header class="top">
+  <div class="in"><h1>The <span>null</span> Lab</h1><div class="who" id="who"></div></div>
+  <div class="prog" id="prog"></div>
+  <div class="bar"><i id="barfill" style="width:0"></i></div>
+</header>
+
+<style>
+main{padding:28px max(5vw,16px) 40px}
+.wrap{max-width:940px;margin:0 auto}
+.kick{font-size:15px;color:var(--mute);margin:0 0 6px}
+.q h2{font-size:clamp(22px,3vw,28px);margin-bottom:16px}
+.lead{font-size:17px;max-width:68ch;margin:0 0 16px}
+.ide{display:grid;gap:14px;margin:0 0 18px}
+@media(min-width:760px){.ide{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.pane{border-radius:12px;overflow:hidden;background:#15171c;color:#e8eaf0;display:flex;flex-direction:column}
+.pane .tab{font:600 13px "Roboto Mono",monospace;padding:8px 14px;background:#22252c;color:#aab1bd}
+.pane pre{margin:0;padding:14px 16px;font-size:15px;line-height:1.6;overflow-x:auto;flex:1}
+.cons{background:#0a0b0d}
+.cons pre{color:#d7dbe2;min-height:72px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cons .wait{color:#7d8592;font-style:italic;font-family:"Roboto Slab",serif}
+.cons .err{color:#ff7d6b}
+.cons pre.show{animation:type .5s steps(18) both}
+@keyframes type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.k{color:#9fb3ff}.s{color:#ffd27a}.nl{color:#ff9a85;font-weight:600}.cm{color:#7d8592}
+.grid2{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.opt{display:block;width:100%;text-align:left;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--acc)}
+.opt:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.opt.sel{border-color:var(--acc);background:var(--tint)}
+.opt.right{border-color:var(--acc);background:var(--tint)}
+.opt.wrong{border-color:var(--bad);background:var(--badTint)}
+.opt:disabled{cursor:default}
+.opt pre{margin:0;font-size:14px;line-height:1.5;white-space:pre;overflow-x:auto;background:none;color:var(--ink)}
+.opt .tag{font:700 14px "Roboto Slab",serif;color:var(--mute);display:block;margin-bottom:4px}
+.opt svg{display:block;width:100%;height:auto}
+.pics{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:600px){.pics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ck{display:inline-block;width:20px;height:20px;border:2px solid var(--mute);border-radius:5px;vertical-align:-4px;margin-right:8px}
+.opt.sel .ck{background:var(--acc);border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.btn{font:600 16px "Roboto Slab",serif;border:0;border-radius:10px;padding:12px 22px;min-height:48px;background:var(--acc);color:var(--accInk);cursor:pointer}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.fb{margin-top:18px;padding:16px 18px;border-radius:12px;background:var(--tint)}
+.fb.no{background:var(--badTint)}
+.fb h3{font-size:19px;margin-bottom:6px}
+.fb p{margin:0;max-width:70ch}
+label{display:block;font-weight:600;font-size:16px;margin:14px 0 6px}
+input[type=text],textarea{width:100%;font:16px "Roboto Slab",serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 12px}
+input.mono{font-family:"Roboto Mono",monospace}
+textarea{min-height:84px;resize:vertical}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+p code,li code,h2 code,.fb code,.lead code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:5px}
+</style>
+<main><div class="wrap" id="stage"></div></main>
+
+<style>
+.trace{display:grid;gap:14px;margin-bottom:18px}
+@media(min-width:760px){.trace{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.lines{border-radius:12px;background:#15171c;color:#e8eaf0;padding:10px 0;overflow-x:auto}
+.ln{display:grid;grid-template-columns:42px auto;font:15px/1.9 "Roboto Mono",monospace;white-space:pre;padding-right:14px}
+.ln b{font-weight:400;color:#6f7785;text-align:right;padding-right:12px}
+.ln.done{opacity:.55}
+.ln.cur{background:#2a3a8a}
+.ln.cur b{color:#fff}
+.dia{border:2px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.dia h3{font-size:15px;color:var(--mute);font-weight:600;margin-bottom:6px}
+.dia svg{display:block;width:100%;height:auto;max-width:460px}
+.crash{color:var(--bad);font:600 15px "Roboto Mono",monospace;margin-top:6px}
+.printed{font:600 15px "Roboto Mono",monospace;margin-top:6px}
+svg .vb,svg .ob{fill:var(--bg);stroke:var(--ink);stroke-width:2}
+svg .ob.gone{stroke-dasharray:6 5;stroke:var(--mute)}
+svg .cell{stroke:var(--ink);stroke-width:1.5}
+svg .sl{stroke:var(--ink);stroke-width:2.5}
+svg .ar{stroke:var(--ink);stroke-width:2;fill:none}
+svg .hd{fill:var(--ink)}
+svg text{fill:var(--ink)}
+svg .vn{font:600 16px "Roboto Mono",monospace}
+svg .v{font:15px "Roboto Mono",monospace}
+svg .lb{font:13px "Roboto Slab",serif;fill:var(--mute)}
+.res{border:2px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.score{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));margin:12px 0 4px}
+.score div{background:var(--panel);border-radius:10px;padding:10px 12px}
+.score b{display:block;font-size:26px;line-height:1.1}
+.score span{font-size:14px;color:var(--mute)}
+.restxt{width:100%;min-height:220px;font:14px/1.5 "Roboto Mono",monospace}
+.scroll{overflow-x:auto;margin-top:14px}
+.tbl{width:100%;border-collapse:collapse;font-size:16px}
+.tbl th{text-align:left;font-size:14px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--line)}
+.tbl td{padding:10px;border-bottom:1px solid var(--line)}
+.tbl .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st{font-weight:700;white-space:nowrap}.st.ok{color:var(--acc)}.st.bad,.st.none{color:var(--bad)}
+.mrow{display:grid;grid-template-columns:9em minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+@media(max-width:600px){.tbl{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute)}.mrow{grid-template-columns:minmax(0,1fr)}}
+.foot{max-width:calc(940px + 2*max(5vw,16px));margin:0 auto;padding:0 max(5vw,16px) 30px;display:flex;justify-content:flex-end}
+.conf{border:2px solid var(--bad);background:var(--badTint);border-radius:12px;padding:16px 18px;max-width:560px}
+.conf h3{font-size:19px;margin-bottom:6px}.conf p{margin:0}
+.btn.bad{background:var(--bad);color:#fff}
+.foot .btn{font-size:14px;min-height:40px;padding:8px 14px}
+</style>
+<div class="foot"><button class="btn ghost" id="reset" type="button">Erase my work and restart the lab</button>
+<div class="conf" id="confirm" hidden role="alertdialog" aria-labelledby="cfh"><h3 id="cfh">Erase everything and start over?</h3><p>This deletes every answer, explanation and reflection you have written and takes you back to the very beginning. This cannot be undone.</p><div class="row"><button class="btn bad" id="yes" type="button">Yes, erase my work</button><button class="btn ghost" id="no" type="button">Cancel</button></div></div></div>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>');
+const KW=/("(?:[^"\\]|\\.)*")|(\/\/.*$)|\b(null)\b|\b(new|int|if|else|while|for|return|public|class|true|false|this)\b/gm;
+const hl=code=>{let out='',last=0;code.replace(KW,(m,str,cm,nl,kw,i)=>{out+=esc(code.slice(last,i));out+=str?`<span class="s">${esc(m)}</span>`:cm?`<span class="cm">${esc(m)}</span>`:nl?'<span class="nl">null</span>':`<span class="k">${m}</span>`;last=i+m.length;return m});return out+esc(code.slice(last))};
+
+/* ---------- diagrams ---------- */
+let mk=0;
+const L=(id,items,row)=>({id,kind:'list',items,row});
+const dia=st=>{
+  const VX=18+Math.max(1,...st.vars.map(v=>v.n.length))*10,ROW=74,VW=56,VH=40,OX=VX+VW+84,CW=72,id='m'+(mk++);
+  const rows=Math.max(1,st.vars.length,...st.objs.map(o=>o.row+1));
+  const H=rows*ROW+18;let s='',pos={},maxR=OX+120;
+  st.objs.forEach(o=>{
+    const y=22+o.row*ROW;let w,inner='';
+    if(o.kind==='str'){w=72;inner=`<text x="${OX+w/2}" y="${y+26}" class="v" text-anchor="middle">${esc(o.val)}</text>`}
+    else if(!o.items.length){w=96;inner=`<text x="${OX+w/2}" y="${y+25}" class="lb" text-anchor="middle">empty</text>`}
+    else{w=o.items.length*CW;o.items.forEach((it,i)=>{const cx=OX+i*CW;if(i)inner+=`<line class="cell" x1="${cx}" y1="${y}" x2="${cx}" y2="${y+VH}"/>`;inner+=it===null?`<line class="sl" x1="${cx+12}" y1="${y+VH-8}" x2="${cx+CW-12}" y2="${y+8}"/>`:`<text x="${cx+CW/2}" y="${y+26}" class="v" text-anchor="middle">${esc(it)}</text>`})}
+    const refd=st.vars.some(v=>v.r===o.id);
+    s+=`<text x="${OX}" y="${y-7}" class="lb">${o.kind==='str'?'String object':'ArrayList object'}</text><rect x="${OX}" y="${y}" width="${w}" height="${VH}" rx="6" class="ob${refd?'':' gone'}"/>${inner}`;
+    s+=`<text x="${OX+w+10}" y="${y+25}" class="lb">${o.kind==='str'?'length '+(o.len||0):'size '+o.items.length}</text>`;
+    if(!refd)s+=`<text x="${OX}" y="${y+VH+17}" class="lb">no arrows point here</text>`;
+    pos[o.id]=y+VH/2;maxR=Math.max(maxR,OX+w+70);
+  });
+  st.vars.forEach((v,i)=>{
+    const y=22+i*ROW;
+    s+=`<text x="${VX-10}" y="${y+26}" class="vn" text-anchor="end">${esc(v.n)}</text><rect x="${VX}" y="${y}" width="${VW}" height="${VH}" rx="4" class="vb"/>`;
+    if(v.r==null)s+=`<line class="sl" x1="${VX+8}" y1="${y+VH-7}" x2="${VX+VW-8}" y2="${y+7}"/>`;
+    else{const cx=VX+VW/2,cy=y+VH/2;s+=`<circle cx="${cx}" cy="${cy}" r="4.5" class="hd"/><path class="ar" d="M${cx} ${cy} L${OX-4} ${pos[v.r]}" marker-end="url(#${id})"/>`}
+  });
+  if(!st.vars.length)s+=`<text x="10" y="40" class="lb">No variables yet.</text>`;
+  return `<svg viewBox="0 0 ${maxR} ${H}" role="img" aria-label="Box and arrow diagram"><defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="hd"/></marker></defs>${s}</svg>`;
+};
+/* ---------- content ---------- */
+const SECS=[
+ {n:'Warm-up',min:5,title:'Null or empty?',body:'A variable of an object type holds an arrow (a reference) to an object, or it holds `null`, which means it points to no object at all. In this lab, a slash through a variable box means the variable holds `null`. Match each line of code to the picture of what it creates.'},
+ {n:'Predict',min:20,title:'Predict, then run',body:'Each snippet runs inside `main`, with `java.util.*` imported. Decide what happens, then lock in your prediction to see the real result. You cannot change an answer after you lock it in. If your prediction is wrong, write one sentence explaining what really happened and why.'},
+ {n:'Arrows',min:15,title:'Arrows, not objects',body:'Step through three short programs one line at a time. Before some lines run, you will answer a question about that line. Then watch the diagram change. Pay attention to the difference between changing an arrow and changing an object.'},
+ {n:'Read the code',min:10,title:'Read the code',body:'Read each short program and decide what happens when it runs. Look for the exact moment something could be `null`.'},
+ {n:'Wrap-up',min:5}
+];
+const P='Which picture matches this code?';
+const wPics=v=>[
+ {svg:dia({vars:[{n:v,r:'A'}],objs:[L('A',[],0)]})},
+ {svg:dia({vars:[{n:v,r:null}],objs:[]})},
+ {svg:dia({vars:[{n:v,r:'S'}],objs:[{id:'S',kind:'str',val:'""',row:0}]})},
+ {svg:dia({vars:[{n:v,r:'A'}],objs:[L('A',[null],0)]})}];
+const WARM=[
+ {id:'w1',code:'ArrayList<String> words = new ArrayList<>();',prompt:P,opts:wPics('words'),ans:0,exp:'`new ArrayList<>()` builds a real list object. It just has nothing in it yet, so its size is 0.'},
+ {id:'w2',code:'ArrayList<String> names = null;',prompt:P,opts:wPics('names'),ans:1,exp:'`null` means `names` points to no object. There is no list at all, so it cannot be empty or full.'},
+ {id:'w3',code:'String title = "";',prompt:P,opts:wPics('title'),ans:2,exp:'`""` is a real String object with zero characters. `title.length()` works and returns 0.'},
+ {id:'w4',code:'ArrayList<String> items = new ArrayList<>();\nitems.add(null);',prompt:P,opts:wPics('items'),ans:3,exp:'The list exists and holds one element, and that element is `null`. `items.size()` returns 1.'}
+];
+const NPE='Exception in thread "main" java.lang.NullPointerException';
+const SNIP=[
+ {id:'p1',code:'String s = null;\nSystem.out.println(s);',k:'print',out:'null',exp:'Printing `null` is allowed: `println` shows the word null. Nothing crashes, because no method is called on `s`.'},
+ {id:'p2',code:'String s = null;\nSystem.out.println(s.length());',k:'npe',exp:'`s.length()` asks the object that `s` points to for its length, but `s` points to nothing. Calling a method on `null` throws a NullPointerException.'},
+ {id:'p3',code:'String s = "";\nSystem.out.println(s.length());',k:'print',out:'0',exp:'`""` is a real String object that happens to have zero characters, so `length()` works and returns 0.'},
+ {id:'p4',code:'String s = null;\nSystem.out.println(s == null);',k:'print',out:'true',exp:'`==` compares what two variables hold. It is not a method call, so it is always safe to use with `null`.'},
+ {id:'p5',code:'String s = null;\nSystem.out.println(s.equals("hi"));',k:'npe',exp:'`equals` is a method, and here it is called on `s`, which is `null`.'},
+ {id:'p6',code:'String s = null;\nSystem.out.println("hi".equals(s));',k:'print',out:'false',exp:'This time `equals` is called on `"hi"`, which is a real object. Passing `null` as an argument is fine. `"hi"` is not equal to `null`, so the result is false.'},
+ {id:'p7',code:'String s = null;\ns = s + "!";\nSystem.out.println(s);',k:'print',out:'null!',exp:'String concatenation turns `null` into the text null. No method is called on `s`, so nothing crashes. The result is just surprising.'},
+ {id:'p8',code:'int x = null;\nSystem.out.println(x);',k:'compile',out:'error: incompatible types: <null> cannot be converted to int',exp:'`int` is a primitive type. A primitive always holds a value; only object (reference) types can hold `null`. The compiler rejects this before the program runs.'},
+ {id:'p9',code:'ArrayList<String> list = new ArrayList<>();\nlist.add(null);\nSystem.out.println(list);',k:'print',out:'[null]',exp:'A list may hold `null` as an element. The list itself is a real object with size 1.'},
+ {id:'p10',code:'ArrayList<String> list = null;\nlist.add("hi");',k:'npe',exp:'`list` never received a `new ArrayList<>()`, so there is no list to add to.'},
+ {id:'p11',code:'Map<String, Integer> counts = new HashMap<>();\ncounts.put("dog", 3);\nSystem.out.println(counts.get("cat"));',k:'print',out:'null',exp:'`get` returns `null` when the key is not in the map. Printing `null` is fine.'},
+ {id:'p12',code:'String[] words = {"cat", null, "dog"};\nSystem.out.println(words.length);',k:'print',out:'3',exp:'The array has three slots. One of them holds `null`, but that slot still counts.'},
+ {id:'p13',code:'String[] words = {"cat", null, "dog"};\nSystem.out.println(words[1]);',k:'print',out:'null',exp:'`words[1]` holds `null`, and printing `null` is fine.'},
+ {id:'p14',code:'String[] words = {"cat", null, "dog"};\nSystem.out.println(words[1].length());',k:'npe',exp:'`words[1]` is `null`, so calling `length()` on it crashes.'}
+];
+const KINDS=[['print','It prints something'],['npe','NullPointerException'],['compile','It does not compile']];
+const E={vars:[],objs:[]};
+const PROGS=[
+ {lines:['ArrayList<String> cart = new ArrayList<>();','ArrayList<String> saved = cart;','cart = null;','saved.add("milk");','System.out.println(saved);'],steps:[
+  {after:{vars:[{n:'cart',r:'L1'}],objs:[L('L1',[],0)]}},
+  {q:'After this line runs, how many ArrayList objects are there?',opts:['One list, shared by cart and saved','Two separate lists'],ans:0,exp:'`saved = cart` copies the arrow, not the list. Both variables now point to the same list.',after:{vars:[{n:'cart',r:'L1'},{n:'saved',r:'L1'}],objs:[L('L1',[],0)]}},
+  {q:'What does this line do to the list?',opts:['It deletes the list.','It turns the list into null.','Nothing. Only the arrow in cart is removed.','It makes saved null too.'],ans:2,exp:'Setting a variable to `null` removes that one arrow. The list is untouched, and `saved` still points to it.',after:{vars:[{n:'cart',r:null},{n:'saved',r:'L1'}],objs:[L('L1',[],0)]}},
+  {q:'Does this line crash?',opts:['No. saved still points to the list.','Yes, because cart is null.'],ans:0,exp:'The method is called on `saved`, and `saved` points to a real list. What `cart` holds does not matter here.',after:{vars:[{n:'cart',r:null},{n:'saved',r:'L1'}],objs:[L('L1',['"milk"'],0)]}},
+  {q:'What prints?',opts:['[milk]','null','[]','NullPointerException'],ans:0,exp:'`saved` points to the list that now holds "milk".',out:'[milk]',after:{vars:[{n:'cart',r:null},{n:'saved',r:'L1'}],objs:[L('L1',['"milk"'],0)]}}]},
+ {lines:['ArrayList<String> pets = new ArrayList<>();','pets.add("cat");','ArrayList<String> other = new ArrayList<>();','other = pets;','other.add("dog");','System.out.println(pets);'],steps:[
+  {after:{vars:[{n:'pets',r:'L1'}],objs:[L('L1',[],0)]}},
+  {after:{vars:[{n:'pets',r:'L1'}],objs:[L('L1',['"cat"'],0)]}},
+  {q:'After this line runs, how many ArrayList objects are there?',opts:['One list, shared by pets and other','Two separate lists'],ans:1,exp:'`new` always builds a brand-new object. There are now two separate lists.',after:{vars:[{n:'pets',r:'L1'},{n:'other',r:'L2'}],objs:[L('L1',['"cat"'],0),L('L2',[],1)]}},
+  {q:'After this line runs, what points to the empty list?',opts:['pets','other','Both pets and other','Nothing points to it.'],ans:3,exp:'`other` now holds a copy of the arrow in `pets`. No variable points to the empty list, so the program can never reach it again. Java eventually cleans it up.',after:{vars:[{n:'pets',r:'L1'},{n:'other',r:'L1'}],objs:[L('L1',['"cat"'],0),L('L2',[],1)]}},
+  {after:{vars:[{n:'pets',r:'L1'},{n:'other',r:'L1'}],objs:[L('L1',['"cat"','"dog"'],0),L('L2',[],1)]}},
+  {q:'What prints?',opts:['[cat]','[cat, dog]','[dog]','NullPointerException'],ans:1,exp:'`pets` and `other` point to the same list, so adding through `other` changes the list that `pets` sees.',out:'[cat, dog]',after:{vars:[{n:'pets',r:'L1'},{n:'other',r:'L1'}],objs:[L('L1',['"cat"','"dog"'],0),L('L2',[],1)]}}]},
+ {lines:['ArrayList<String> team = new ArrayList<>();','ArrayList<String> roster = team;','roster = null;','team.add("Ava");','roster.add("Ben");'],steps:[
+  {after:{vars:[{n:'team',r:'L1'}],objs:[L('L1',[],0)]}},
+  {after:{vars:[{n:'team',r:'L1'},{n:'roster',r:'L1'}],objs:[L('L1',[],0)]}},
+  {q:'Which statement is true after this line runs?',opts:['team is null too.','team still points to the list, and roster holds null.','The list is gone.'],ans:1,exp:'Only the arrow in `roster` changed. `team` and the list are untouched.',after:{vars:[{n:'team',r:'L1'},{n:'roster',r:null}],objs:[L('L1',[],0)]}},
+  {q:'Does this line crash?',opts:['No.','Yes, NullPointerException.'],ans:0,exp:'`team` points to a real list, so `add` works.',after:{vars:[{n:'team',r:'L1'},{n:'roster',r:null}],objs:[L('L1',['"Ava"'],0)]}},
+  {q:'What happens on this line?',opts:['The list becomes [Ava, Ben].','NullPointerException','Nothing. Java skips the line.'],ans:1,exp:'A list exists, but `roster` does not point to it. Calling a method on a variable that holds `null` crashes.',crash:'NullPointerException',after:{vars:[{n:'team',r:'L1'},{n:'roster',r:null}],objs:[L('L1',['"Ava"'],0)]}}]}
+];
+const LOOP='String[] names = {"Ava", null, "Ben"};\n';
+const FIX=[
+ {id:'f1',code:'String s = null;\nif (s.equals(null)) {\n    System.out.println("it is null");\n} else {\n    System.out.println("not null");\n}',prompt:'What happens when this runs?',opts:[{t:'It prints "it is null"'},{t:'It prints "not null"'},{t:'NullPointerException'}],ans:2,exp:'`equals` is a method, so it cannot be called on `null`. To check for null, use `s == null`.'},
+ {id:'f2',code:'public static int countLetters(String word) {\n    if (word == null) {\n        return 0;\n    }\n    return word.length();\n}\n\nSystem.out.println(countLetters(null));',prompt:'What happens when this runs?',opts:[{t:'It prints 0'},{t:'It prints null'},{t:'NullPointerException'}],ans:0,exp:'The method checks for `null` first and returns before `word.length()` can run.'},
+ {id:'f3',code:'String s = null;\nif (s.length() > 0 && s != null) {\n    System.out.println("has text");\n} else {\n    System.out.println("no text");\n}',prompt:'What happens when this runs?',opts:[{t:'It prints "has text"'},{t:'It prints "no text"'},{t:'NullPointerException'}],ans:2,exp:'Java checks the left side of `&&` first. `s.length()` runs on `null` and crashes before `s != null` is ever checked.'},
+ {id:'f4',code:'String s = null;\nif (s != null && s.length() > 0) {\n    System.out.println("has text");\n} else {\n    System.out.println("no text");\n}',prompt:'Same code with the two checks swapped. What happens now?',opts:[{t:'It prints "has text"'},{t:'It prints "no text"'},{t:'NullPointerException'}],ans:1,exp:'`s != null` is false, so Java skips the right side of `&&` entirely. This is called short-circuit evaluation. Put the null check first.'},
+ {id:'f5',code:'String s = null;\nif (s == null || s.length() == 0) {\n    System.out.println("empty");\n} else {\n    System.out.println("has text");\n}',prompt:'What happens when this runs?',opts:[{t:'It prints "empty"'},{t:'It prints "has text"'},{t:'NullPointerException'}],ans:0,exp:'With `||`, Java stops as soon as the left side is true. `s == null` is true, so `s.length()` never runs.'},
+ {id:'f6',code:LOOP+'for (String n : names) {\n    System.out.println(n.length());\n}',prompt:'What happens when this runs?',opts:[{t:'It prints 3, 0, 3'},{t:'It prints 3, then NullPointerException'},{t:'NullPointerException before anything prints'}],ans:1,exp:'The first name prints its length. On the second pass, `n` is `null`, and `n.length()` crashes.'},
+ {id:'f7',code:LOOP+'for (String n : names) {\n    if (n != null) {\n        System.out.println(n.length());\n    }\n}',prompt:'What happens when this runs?',opts:[{t:'It prints 3, 3'},{t:'It prints 3, 0, 3'},{t:'It prints 3, then NullPointerException'}],ans:0,exp:'The `if` skips the `null` slot, so only the two real names are measured.'}
+];
+
+/* ---------- steps ---------- */
+const STEPS=[{t:'start',sec:-1},{t:'intro',sec:0}];
+WARM.forEach(q=>STEPS.push({t:'pick',sec:0,warm:true,...q}));
+STEPS.push({t:'intro',sec:1});SNIP.forEach(q=>STEPS.push({t:'predict',sec:1,...q}));
+STEPS.push({t:'intro',sec:2});PROGS.forEach((p,pi)=>p.steps.forEach((s,li)=>STEPS.push({t:'trace',sec:2,pi,li,id:`t${pi}_${li}`,...s})));
+STEPS.push({t:'intro',sec:3});FIX.forEach(q=>STEPS.push({t:'pick',sec:3,...q}));
+STEPS.push({t:'reflect',sec:4});const RES1=STEPS.length;STEPS.push({t:'results',sec:4});
+
+/* ---------- state ---------- */
+const KEY='null-lab-v2';
+const perm=()=>{let p;do{p=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}}while(p.join('')==='0123');return p};
+const fresh=()=>({v:2,name:'',idx:0,ans:{},refl:{r1:'',r2:''},done:'',wo:perm()});
+let S=fresh(),sel=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const stage=document.getElementById('stage');
+const go=i=>{S.idx=i;sel=null;save();render();window.scrollTo(0,0)};
+const next=()=>go(S.idx+1);
+const isQ=st=>st.t==='pick'||st.t==='predict'||(st.t==='trace'&&st.q);
+const tally=sec=>{let n=0,c=0;STEPS.forEach(st=>{if(st.sec===sec&&isQ(st)){n++;if(S.ans[st.id]&&S.ans[st.id].ok)c++}});return [c,n]};
+const sentence=t=>{t=t.trim();return t.length>=15&&t.split(/\s+/).length>=3};
+
+const header=()=>{
+  const st=STEPS[S.idx];
+  document.getElementById('who').textContent=S.name;
+  document.getElementById('prog').innerHTML=SECS.map((s,i)=>`<span class="chip${i===st.sec?' on':i<st.sec?' done':''}">${s.n}</span>`).join('');
+  document.getElementById('barfill').style.width=Math.round(100*Math.min(S.idx,RES1)/RES1)+'%';
+};
+const kick=st=>{
+  const sec=SECS[st.sec];let n=0,i=0;STEPS.forEach((x,j)=>{if(x.sec===st.sec&&x.t!=='intro'){n++;if(j<=S.idx)i++}});
+  return `<p class="kick">${sec.n} · step ${i} of ${n}</p>`;
+};
+const codePane=(code,tab='Main.java')=>`<div class="pane"><div class="tab">${tab}</div><pre>${hl(code)}</pre></div>`;
+const fbBox=(ok,exp)=>`<div class="fb${ok?'':' no'}"><h3>${ok?'Correct.':'Not quite.'}</h3><p>${fmt(exp)}</p></div>`;
+
+/* ---------- screens ---------- */
+const R={};
+R.start=()=>{
+  stage.innerHTML=`<div class="q"><h2>Before you start</h2><p class="lead">This lab is about one small word that causes a lot of crashes: <code>null</code>. You will predict what Java does, check your predictions, and explain the ones you missed. Each student completes and submits their own lab.</p>
+  <div class="fb" style="margin-bottom:8px"><h3>How this is graded</h3><p>You are graded on a thoughtful, complete attempt, not on how many answers you get right. Wrong predictions are expected. They are how you learn.</p></div>
+  <label for="nm">Your full name</label><input type="text" id="nm" autocomplete="off" value="${esc(S.name)}">
+  <div class="row"><button class="btn" id="go" type="button">Begin the lab</button></div></div>`;
+  const nm=document.getElementById('nm'),b=document.getElementById('go');
+  const chk=()=>b.disabled=nm.value.trim().split(/\s+/).filter(Boolean).length<2;chk();nm.addEventListener('input',chk);
+  b.onclick=()=>{S.name=nm.value.trim();next()};
+};
+R.intro=st=>{
+  const s=SECS[st.sec];
+  const extra=st.sec===0?`<div class="grid2"><div class="dia"><h3>word points to an object</h3>${dia({vars:[{n:'word',r:'X'}],objs:[{id:'X',kind:'str',val:'"hi"',len:2,row:0}]})}</div><div class="dia"><h3>word holds null: no arrow, no object</h3>${dia({vars:[{n:'word',r:null}],objs:[]})}</div></div>`:'';
+  stage.innerHTML=`<div class="q"><p class="kick">${s.n}</p><h2>${esc(s.title)}</h2><p class="lead">${fmt(s.body)}</p>${extra}<div class="row"><button class="btn" id="nx" type="button">Start</button></div></div>`;
+  document.getElementById('nx').onclick=next;
+};
+const optHTML=(o,i)=>`<span class="tag">${String.fromCharCode(65+i)}</span>${o.svg?o.svg:fmt(o.t)}`;
+const choice=st=>{
+  const a=S.ans[st.id],opts=st.opts.map(o=>typeof o==='string'?{t:o}:o);
+  const picked=a?a.v:sel;
+  const pic=opts.some(o=>o.svg);
+  const html=opts.map((o,i)=>{let c='opt';if(a){if(st.ans===i)c+=' right';else if(picked===i)c+=' wrong'}else if(picked===i)c+=' sel';return `<button class="${c}" data-i="${i}" type="button" ${a?'disabled':''} aria-pressed="${picked===i}">${optHTML(o,i)}</button>`}).join('');
+  return `<div class="${pic?'pics':'grid2'}">${html}</div>`;
+};
+const wireChoice=onLock=>{
+  stage.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{sel=+b.dataset.i;render()});
+  const lk=document.getElementById('lock');
+  if(lk){lk.disabled=sel===null;lk.onclick=onLock}
+};
+R.pick=raw=>{
+  const st=raw.warm?{...raw,opts:S.wo.map(k=>raw.opts[k]),ans:S.wo.indexOf(raw.ans)}:raw;
+  const a=S.ans[st.id];
+  stage.innerHTML=`<div class="q">${kick(st)}<h2>${fmt(st.prompt)}</h2>${st.code?`<div style="margin-bottom:16px">${codePane(st.code)}</div>`:''}${choice(st)}
+  ${a?fbBox(a.ok,st.exp):''}
+  <div class="row">${a?`<button class="btn" id="nx" type="button">Next</button>`:`<button class="btn" id="lock" type="button">Lock in my answer</button>`}</div></div>`;
+  wireChoice(()=>{S.ans[st.id]={v:sel,ok:sel===st.ans};sel=null;save();render()});
+  if(a)document.getElementById('nx').onclick=next;
+};
+const norm=s=>{s=s.trim().replace(/\s+/g,' ');if(s.length>1&&s[0]==='"'&&s[s.length-1]==='"')s=s.slice(1,-1);return s};
+R.predict=st=>{
+  const a=S.ans[st.id];
+  const kind=a?a.k:(sel&&sel.k)||null,typed=a?a.out:(sel&&sel.out)||'';
+  const kb=KINDS.map(([k,t])=>{let c='opt';if(a){if(k===st.k)c+=' right';else if(k===a.k)c+=' wrong'}else if(k===kind)c+=' sel';return `<button class="${c}" data-k="${k}" type="button" ${a?'disabled':''}>${t}</button>`}).join('');
+  let cons='<span class="wait">Lock in a prediction to run the code.</span>',show='';
+  if(a){show='show';cons=st.k==='print'?esc(st.out):`<span class="err">${esc(st.k==='npe'?NPE:st.out)}</span>`}
+  const why=a&&!a.ok?`<label for="why">In one sentence: what really happened, and why?</label><textarea id="why">${esc(a.why||'')}</textarea><p class="hint">Write one complete sentence to continue.</p>`:'';
+  const mine=a?`<p class="hint">Your prediction: ${esc(KINDS.find(x=>x[0]===a.k)[1])}${a.k==='print'?` → <code>${esc(a.out)}</code>`:''}</p>`:'';
+  stage.innerHTML=`<div class="q">${kick(st)}<h2>What happens when this runs?</h2>
+  <div class="ide">${codePane(st.code)}<div class="pane cons"><div class="tab">Console</div><pre class="${show}">${cons}</pre></div></div>
+  <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))">${kb}</div>
+  ${kind==='print'&&!a?`<label for="out">Type exactly what prints</label><input type="text" class="mono" id="out" autocomplete="off" spellcheck="false" value="${esc(typed)}">`:''}
+  ${mine}${a?fbBox(a.ok,st.exp):''}${why}
+  <div class="row">${a?`<button class="btn" id="nx" type="button">Next</button>`:`<button class="btn" id="lock" type="button">Lock in my prediction</button>`}</div></div>`;
+  stage.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=document.getElementById('out');sel={k:b.dataset.k,out:o?o.value:typed};render();const n=document.getElementById('out');if(n)n.focus()});
+  const lk=document.getElementById('lock'),out=document.getElementById('out');
+  const chk=()=>{if(lk)lk.disabled=!kind||(kind==='print'&&!(out&&out.value.trim()))};
+  if(out)out.addEventListener('input',()=>{sel.out=out.value;chk()});chk();
+  if(lk)lk.onclick=()=>{const o=kind==='print'?out.value:'';const ok=kind===st.k&&(kind!=='print'||norm(o)===st.out);S.ans[st.id]={k:kind,out:o,ok};sel=null;save();render()};
+  if(a){const nx=document.getElementById('nx'),w=document.getElementById('why');
+    const wc=()=>{nx.disabled=!!w&&!sentence(w.value)};
+    if(w)w.addEventListener('input',()=>{a.why=w.value;save();wc()});wc();nx.onclick=next}
+};
+R.trace=st=>{
+  const p=PROGS[st.pi],a=S.ans[st.id];
+  const before=st.li?p.steps[st.li-1].after:E,cur=a?st.after:before;
+  const lines=p.lines.map((l,i)=>`<div class="ln${i<st.li||(i===st.li&&a)?' done':''}${i===st.li&&!a?' cur':''}"><b>${i+1}</b><span>${hl(l)}</span></div>`).join('');
+  const q=st.q?`<h2 style="font-size:22px;margin-bottom:12px">Line ${st.li+1}: ${fmt(st.q)}</h2>${choice(st)}${a?fbBox(a.ok,st.exp):''}`:'';
+  const res=a&&st.out?`<div class="printed">Console: ${esc(st.out)}</div>`:a&&st.crash?`<div class="crash">Exception: ${esc(st.crash)}</div>`:'';
+  const btn=a?`<button class="btn" id="nx" type="button">${st.li===p.steps.length-1?(st.pi===PROGS.length-1?'Finish this part':'Next program'):'Next line'}</button>`:st.q?`<button class="btn" id="lock" type="button">Lock in, then run line ${st.li+1}</button>`:`<button class="btn" id="run" type="button">Run line ${st.li+1}</button>`;
+  stage.innerHTML=`<div class="q">${kick(st)}<h2>Program ${st.pi+1} of ${PROGS.length}</h2><p class="hint" style="margin:-8px 0 14px">${a?`Line ${st.li+1} has run.`:`The highlighted line is about to run.`}</p>
+  <div class="trace"><div class="lines">${lines}</div><div class="dia"><h3>${a?`After line ${st.li+1}`:st.li?`After line ${st.li}`:'Before the program starts'}</h3>${dia(cur)}${res}</div></div>
+  ${q}<div class="row">${btn}</div></div>`;
+  if(st.q)wireChoice(()=>{S.ans[st.id]={v:sel,ok:sel===st.ans};sel=null;save();render()});
+  const run=document.getElementById('run');if(run)run.onclick=()=>{S.ans[st.id]={ran:true};save();render()};
+  if(a)document.getElementById('nx').onclick=next;
+};
+R.reflect=()=>{
+  stage.innerHTML=`<div class="q"><p class="kick">Wrap-up</p><h2>Put it in your own words</h2>
+  <label for="r1">What is the difference between a variable that holds null and a variable that points to an empty ArrayList?</label><textarea id="r1">${esc(S.refl.r1)}</textarea>
+  <label for="r2">Write one rule about null that you want to remember next unit.</label><textarea id="r2">${esc(S.refl.r2)}</textarea>
+  <p class="hint">Write at least one complete sentence for each.</p>
+  <div class="row"><button class="btn" id="nx" type="button">See my results</button></div></div>`;
+  const r1=document.getElementById('r1'),r2=document.getElementById('r2'),nx=document.getElementById('nx');
+  const chk=()=>{S.refl.r1=r1.value;S.refl.r2=r2.value;save();nx.disabled=!(sentence(r1.value)&&sentence(r2.value))};
+  r1.addEventListener('input',chk);r2.addEventListener('input',chk);chk();
+  nx.onclick=()=>{if(!S.done)S.done=new Date().toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});next()};
+};
+/* ---------- verification ---------- */
+const SALT=[71,118,98,123,123,56,123,118,117,56,103,114,117,118,121,118,121,56,37,39,37,33].map(c=>String.fromCharCode(c^17)).join('');
+const cyrb=(str,seed)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)};
+const normText=t=>t.replace(/[“”„]/g,'"').replace(/[‘’]/g,"'").replace(/✔/g,'✓').replace(/✘/g,'✗').replace(/\s+/g,' ').trim();
+const sign=body=>{const n=normText(body);const c=(cyrb(SALT+n,7).toString(36).padStart(11,'0')+cyrb(n+SALT,13).toString(36).padStart(11,'0')).toUpperCase().slice(-12);return c.slice(0,4)+'-'+c.slice(4,8)+'-'+c.slice(8)};
+const SECN=['Warm-up','Predict','Arrows','Read the code'];
+const record=sec=>{let k=0,c=0,n=0;const parts=[];STEPS.forEach(st=>{if(st.sec!==sec||st.t==='intro')return;k++;if(!isQ(st))return;n++;const a=S.ans[st.id];if(a&&a.ok)c++;parts.push(k+(a?(a.ok?'✓':'✗'):'-'))});return {c,n,txt:parts.join(' ')}};
+const report=()=>{
+  const recs=[0,1,2,3].map(record);
+  const lines=['THE NULL LAB RESULTS',`Name: ${S.name}`,`Finished: ${S.done}`,''];
+  recs.forEach((r,i)=>lines.push(`${SECN[i]}: ${r.c}/${r.n} | ${r.txt}`));
+  lines.push('','Explanations for missed predictions:');
+  const miss=SNIP.map((q,i)=>[q,i]).filter(([q])=>S.ans[q.id]&&!S.ans[q.id].ok);
+  if(!miss.length)lines.push('(none, every prediction was correct)');
+  miss.forEach(([q,i])=>lines.push(`#${i+1} ${q.code.split('\n').pop()}`,`   ${(S.ans[q.id].why||'').trim()}`));
+  lines.push('','Reflection 1: '+S.refl.r1.trim(),'Reflection 2: '+S.refl.r2.trim());
+  const body=lines.join('\n');
+  return {t:recs.map(r=>[r.c,r.n]),text:body+'\n\nVerification code: '+sign(body)};
+};
+const checkAll=raw=>{
+  const chunks=raw.split(/(?=THE NULL LAB RESULTS)/i).filter(c=>/THE NULL LAB RESULTS/i.test(c));
+  return chunks.map(ch=>{
+    const m=ch.match(/Verification code:\s*([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})/i);
+    const body=m?ch.slice(0,m.index):ch;
+    const nm=(ch.match(/Name:\s*([\s\S]*?)\s*Finished:/i)||[])[1]||'(no name)';
+    const secs={};
+    for(const x of ch.matchAll(/(Warm-up|Predict|Arrows|Read the code):\s*(\d+)\s*\/\s*(\d+)\s*\|\s*((?:\d+[✓✗✔✘-]\s*)+)/gi)){
+      const items=[...x[4].matchAll(/(\d+)([✓✗✔✘-])/g)].map(y=>[+y[1],/[✓✔]/.test(y[2])]);
+      secs[x[1].toLowerCase()]={c:+x[2],n:+x[3],items};
+    }
+    const status=!m?'none':sign(body)===m[1].toUpperCase()?'ok':'bad';
+    return {name:nm.replace(/\s+/g,' ').trim(),status,secs};
+  });
+};
+R.results=()=>{
+  const r=report();
+  const box=(lbl,[c,n])=>`<div><b>${c}/${n}</b><span>${lbl}</span></div>`;
+  stage.innerHTML=`<div class="q"><p class="kick">Wrap-up</p><h2>Lab complete, ${esc(S.name)}</h2>
+  <p class="lead">Copy your results and submit them where your teacher asked.</p>
+  <div class="score">${box('Warm-up',r.t[0])}${box('Predict',r.t[1])}${box('Arrows',r.t[2])}${box('Read the code',r.t[3])}</div>
+  <div class="res"><label for="rt" style="margin-top:0">Your results</label><textarea class="restxt" id="rt" readonly>${esc(r.text)}</textarea>
+  <div class="row"><button class="btn" id="cp" type="button">Copy my results</button><span class="hint" id="cpmsg" role="status"></span></div></div></div>`;
+  document.getElementById('cp').onclick=async()=>{const m=document.getElementById('cpmsg'),ta=document.getElementById('rt');
+    try{await navigator.clipboard.writeText(r.text);m.textContent='Copied. Paste it into your submission.'}
+    catch(e){ta.focus();ta.select();m.textContent='The text is selected. Press Ctrl+C (or Cmd+C) to copy it.'}};
+};
+
+const teacher=()=>{
+  document.getElementById('who').textContent='Teacher view';
+  document.getElementById('prog').innerHTML='<span class="chip on">Check results</span>';
+  document.getElementById('barfill').parentElement.hidden=true;
+  document.querySelector('.foot').style.display='none';
+  stage.innerHTML=`<div class="q"><h2>Check student results</h2>
+  <p class="lead">Paste the results students submitted. You can paste one student or many at once, one after another. Each block is checked against its verification code. If anything in a block was changed after the lab produced it (a score, an answer mark, an explanation or the name), it will not match. Nothing you paste leaves this page.</p>
+  <label for="tin">Student results</label><textarea id="tin" class="restxt" spellcheck="false"></textarea>
+  <div class="row"><button class="btn" id="tgo" type="button">Check results</button><button class="btn ghost" id="tclr" type="button">Clear</button></div>
+  <div id="tout" aria-live="polite"></div></div>`;
+  const tin=document.getElementById('tin'),tout=document.getElementById('tout');
+  document.getElementById('tclr').onclick=()=>{tin.value='';tout.innerHTML='';tin.focus()};
+  document.getElementById('tgo').onclick=()=>{
+    const res=checkAll(tin.value);
+    if(!res.length){tout.innerHTML='<div class="fb no" style="margin-top:18px"><h3>No results found.</h3><p>Each block should start with THE NULL LAB RESULTS.</p></div>';return}
+    const lbl={ok:'Verified',bad:'Changed',none:'No code'};
+    const cnt=k=>res.filter(r=>r.status===k).length;
+    const keys=['warm-up','predict','arrows','read the code'];
+    const rows=res.map(r=>`<tr><td data-l="Name">${esc(r.name)}</td><td data-l="Check"><span class="st ${r.status}">${lbl[r.status]}</span></td>${keys.map((k,i)=>`<td data-l="${SECN[i]}" class="num">${r.secs[k]?r.secs[k].c+'/'+r.secs[k].n:'?'}</td>`).join('')}</tr>`).join('');
+    const good=res.filter(r=>r.status==='ok');
+    const missed=keys.map((k,i)=>{const m={};good.forEach(r=>(r.secs[k]?r.secs[k].items:[]).forEach(([q,ok])=>{if(!ok)m[q]=(m[q]||0)+1}));const list=Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0]-b[0]);return `<div class="mrow"><b>${SECN[i]}</b><span>${list.length?list.map(([q,n])=>`step ${q}: ${n}`).join(' · '):'none missed'}</span></div>`}).join('');
+    tout.innerHTML=`<div class="score" style="margin-top:18px"><div><b>${cnt('ok')}</b><span>Verified</span></div><div><b>${cnt('bad')}</b><span>Changed</span></div><div><b>${cnt('none')}</b><span>No code</span></div></div>
+    <div class="scroll"><table class="stack tbl"><thead><tr><th>Name</th><th>Check</th>${SECN.map(s=>`<th class="num">${s}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+    <h3 style="font-size:20px;margin:22px 0 8px">Most missed, verified results only</h3><p class="hint" style="margin:0 0 8px">Step numbers match the step counter students saw. Each number is how many students missed that step.</p>${missed}`;
+  };
+};
+const render=()=>{if(location.hash==='#teacher'){teacher();return}const st=STEPS[S.idx]||STEPS[0];header();R[st.t](st)};
+
+const rs=document.getElementById('reset'),cf=document.getElementById('confirm');
+rs.onclick=()=>{cf.hidden=false;rs.hidden=true;document.getElementById('no').focus()};
+document.getElementById('no').onclick=()=>{cf.hidden=true;rs.hidden=false};
+document.getElementById('yes').onclick=()=>{cf.hidden=true;rs.hidden=false;S=fresh();sel=null;save();render();window.scrollTo(0,0)};
+
+const ok=d=>d&&d.v===2&&typeof d.idx==='number'&&Array.isArray(d.wo);
+const start=d=>{
+  if(ok(d))S=d;
+  else{try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(ok(j))S=j}catch(e){}}
+  S.refl=S.refl||{r1:'',r2:''};S.ans=S.ans||{};
+  if(S.idx>=STEPS.length)S.idx=0;
+  render();
+};
+window.addEventListener('hashchange',()=>{if(location.hash==='#teacher')teacher();else location.reload()});
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
