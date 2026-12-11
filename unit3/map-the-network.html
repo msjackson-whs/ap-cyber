@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map the Network: Short Version</title>
+<meta name="claude:search" content="A short simulated-terminal lab for a cybersecurity class: students type host, whois, ping, nmap and traceroute commands to map a fictional company network that has no firewall. A missions panel beside the terminal checks off tasks, asks four findings questions, and gives a completion code. Similar to a command-line lab or a simulated nmap exercise.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the student's own laptop: a real-feeling shell where students type every command themselves.
+   IDEA: a terminal window with a mission dossier clipped beside it, like the October bash lab.
+   PICTURE: the terminal itself: typed nmap, ping and traceroute output, and an ASCII map that grows.
+   COLOUR and TYPE: near-black terminal, soft green prompt, amber addresses, red errors; Roboto Mono in the shell, Roboto Slab in the dossier.
+   LAYOUT: window bar on top; dossier left, terminal right, both full height; stacks below 900px with the dossier first. */
+:root{color-scheme:dark;--term:#0a0e0c;--ink:#d9e4dd;--dim:#8a9a90;--green:#8ee6a6;--amber:#ffd38a;--red:#ff8a9a;--cyan:#7fd8e6;
+ --panel:#131a16;--panel2:#1a231e;--line:#2c3a32;--ok:#5fe09a;--okSoft:#123323;--redSoft:#3a1519}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--term);color:var(--ink);font:16px/1.55 "Roboto Slab",Georgia,serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hide{display:none!important}
+code,.mono{font-family:"Roboto Mono",ui-monospace,Menlo,Consolas,monospace}
+</style>
+</head>
+<body>
+<style>
+.bar{height:44px;display:flex;align-items:center;gap:14px;padding:0 16px;background:#1d2622;border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:7px;flex:none}.dots i{width:12px;height:12px;border-radius:50%;display:block}
+.bar .ttl{font:500 13.5px "Roboto Mono",monospace;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .ttl b{color:var(--ink);font-weight:500}
+</style>
+<div class="bar"><div class="dots" aria-hidden="true"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+ <div class="ttl"><b id="who">you@laptop: ~</b> — Map the Network</div></div>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);height:calc(100dvh - 44px)}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);height:auto}}
+.panel{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:18px 18px 28px}
+@media(max-width:900px){.panel{border-right:0;border-bottom:1px solid var(--line)}}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.ph h1{font-size:19px;margin:0;line-height:1.2}.ph span{font:12.5px "Roboto Mono",monospace;color:var(--dim);white-space:nowrap}
+.pbar{height:6px;border-radius:999px;background:var(--panel2);overflow:hidden;margin-bottom:16px}.pbar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.mhead{width:100%;display:flex;align-items:center;gap:10px;text-align:left;font:600 15px "Roboto Slab",serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;cursor:pointer;margin-bottom:8px}
+.mhead .ck{color:var(--ok);font-family:"Roboto Mono",monospace}.mhead .chev{margin-left:auto;color:var(--dim);transition:transform .2s}
+.mhead[aria-expanded=true] .chev{transform:rotate(90deg)}
+.past{border-left:2px solid var(--line);margin:0 0 12px 8px;padding:0 0 4px 14px;font-size:14.5px;color:var(--dim)}
+.cur{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--panel2)}
+.kick{font:12.5px "Roboto Mono",monospace;color:var(--green);margin:0}
+.cur h2{font-size:22px;line-height:1.2;margin:4px 0 10px}
+.cur p{margin:0 0 10px;font-size:15.5px}
+.aside{font-size:14px;color:var(--dim);border-left:3px solid var(--green);padding-left:10px}
+code{background:#0a0e0c;color:var(--green);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:13.5px;white-space:nowrap}
+.how{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;background:var(--panel)}
+.how summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:14.5px}
+.how div{padding:0 12px 10px;font-size:14.5px}.how p{font-size:14.5px}
+.tasks{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.tasks li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;font-size:15px;line-height:1.5}
+.tasks .box{font:700 14px "Roboto Mono",monospace;color:var(--dim)}.tasks li.done .box{color:var(--ok)}
+.tasks li.done span:last-child{color:var(--dim)}
+.after{margin-top:12px;font-size:15px;background:var(--okSoft);border-left:4px solid var(--ok);border-radius:8px;padding:9px 11px}
+.finds{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.finds h3{font-size:17px;margin:0 0 2px}
+.dec{margin:12px 0}.dec .q{font-weight:600;font-size:15px;margin:0 0 6px}
+select,input.txt{font:15px "Roboto Slab",serif;width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--term);color:var(--ink)}
+input.txt{font:16px "Roboto Mono",monospace}
+select.right{border-color:var(--ok);background:var(--okSoft)}select.wrong{border-color:var(--red);background:var(--redSoft)}
+.hint{font-size:14px;margin-top:5px;color:var(--red)}
+.btn{font:600 15px "Roboto Slab",serif;min-height:44px;padding:9px 16px;border-radius:9px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--green);border-color:var(--green);color:#06240f}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+.msg{border-radius:9px;padding:10px 12px;margin-top:12px;font-size:15px;background:var(--okSoft);border-left:4px solid var(--ok)}
+.msg b{display:block;margin-bottom:2px}
+.quiz{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.quiz .q{font-weight:600;margin:0 0 8px;font-size:15px}
+.opts{display:grid;gap:7px}
+.opts button{font:14.5px "Roboto Slab",serif;text-align:left;min-height:44px;padding:8px 11px;border-radius:9px;border:1.5px solid var(--line);background:var(--term);color:var(--ink);cursor:pointer}
+.opts button.right{background:var(--okSoft);border-color:var(--ok);color:var(--ok);font-weight:700}
+.opts button.wrong{background:var(--redSoft);border-color:var(--red);color:var(--red)}
+.why{margin-top:7px;font-size:14px;background:var(--panel);border-radius:8px;padding:0;max-height:0;overflow:hidden;transition:max-height .2s,padding .2s}
+.why.show{padding:8px 10px;max-height:400px}
+.status{font-size:13.5px;color:var(--dim)}
+.code{font:700 23px "Roboto Mono",monospace;background:var(--okSoft);color:var(--ok);border:1px solid var(--ok);border-radius:10px;padding:10px 14px;margin:6px 0 8px;user-select:all;overflow-wrap:anywhere}
+.copybox{width:100%;min-height:52px;font:13px "Roboto Mono",monospace;margin-top:8px;border:1.5px solid var(--line);border-radius:8px;padding:8px;background:var(--term);color:var(--ink)}
+.foot{margin-top:22px;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}
+.verify summary{cursor:pointer;font-size:13.5px;color:var(--dim);padding:4px 0}
+.verify .vb{display:grid;gap:10px;margin-top:8px}.verify label{display:grid;gap:4px;font-size:13px;color:var(--dim)}
+.vok{color:var(--ok);font-weight:700}.vno{color:var(--red);font-weight:700}
+.reset{font:13.5px "Roboto Slab",serif;background:none;border:0;color:var(--dim);text-decoration:underline;cursor:pointer;padding:6px 0;justify-self:start;min-height:36px}
+</style>
+<div class="wrap">
+ <aside class="panel" id="panel" aria-live="polite"></aside>
+<style>
+.termbox{display:flex;flex-direction:column;min-height:0;background:var(--term);cursor:text}
+@media(max-width:900px){.termbox{height:75vh}}
+.out{flex:1;overflow:auto;padding:14px 18px 4px;font:14px/1.5 "Roboto Mono",ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+@media(max-width:600px){.out{font-size:12px;padding:10px 10px 4px}}
+.out div{min-height:1.5em}
+.out .ps,.inrow .ps{color:var(--green)}
+.out .d{color:var(--dim)}.out .e{color:var(--red)}.out .g{color:var(--green)}.out .c{color:var(--cyan)}.out .w{color:#fff;font-weight:700}
+.ipb{font:inherit;color:var(--amber);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.ipb:hover{background:#2a2414}
+.inrow{display:flex;gap:9px;align-items:center;padding:2px 18px 16px;font:14px "Roboto Mono",monospace}
+@media(max-width:600px){.inrow{font-size:12px;padding:2px 10px 12px}}
+.inrow .ps{flex:none;white-space:nowrap}
+#cmd{flex:1;background:transparent;border:0;outline:0;color:var(--ink);font:inherit;font-size:16px;min-height:36px;padding:0;caret-color:var(--green)}
+@media(min-width:601px){#cmd{font-size:14px}}
+#cmd:focus-visible{outline:0}
+.inrow:focus-within{box-shadow:inset 3px 0 0 var(--green)}
+</style>
+ <section class="termbox" id="termbox" aria-label="Terminal">
+  <div class="out" id="out" role="log" aria-live="polite"></div>
+  <div class="inrow"><span class="ps" id="ps1">you@laptop:~$</span><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type a command and press Enter"></div>
+ </section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
+
+/* ---------- the network (the truth) ---------- */
+const BASE=['192.0.2.1','192.0.2.254'];
+const FW='198.51.100.1',IR='198.51.100.254',WEB='198.51.100.10',FS='198.51.100.20',DB='198.51.100.30';
+const H={
+ [FW]:{ttl0:255,open:[22],role:'Firewall',os:'router'},
+ [WEB]:{ttl0:64,open:[22,80,443],role:'Web store',os:'Linux'},
+ [FS]:{ttl0:128,open:[135,445,3389],role:'File server',os:'Windows'},
+ [DB]:{ttl0:64,open:[22,3306],role:'Order database',os:'Linux'},
+ [IR]:{ttl0:255,open:[22],role:'Internal router',os:'router'},
+ '203.0.113.11':{ttl0:128,open:[135,445],role:'Workstation',os:'Windows'},
+ '203.0.113.12':{ttl0:128,open:[135,445],role:'Workstation',os:'Windows'},
+ '203.0.113.50':{ttl0:64,open:[80,9100],role:'Printer',os:'printer'}};
+const ALL=Object.keys(H);
+const SVC={22:'ssh',25:'smtp',53:'domain',80:'http',135:'msrpc',443:'https',445:'microsoft-ds',3306:'mysql',3389:'ms-wbt-server',9100:'jetdirect'};
+const TOP=[22,25,53,80,135,443,445,3306,3389,9100];
+const BLOCKS={'198.51.100':'198.51.100.0/24','203.0.113':'203.0.113.0/24'};
+const blkOf=ip=>ip.split('.').slice(0,3).join('.');
+const inScope=ip=>!!BLOCKS[blkOf(ip)];
+const isIP=v=>/^\d{1,3}(\.\d{1,3}){3}$/.test(v)&&v.split('.').every(n=>+n<=255);
+function path(ip){const p=[...BASE];if(ip!==FW){p.push(FW);if(blkOf(ip)==='203.0.113')p.push(IR);}p.push(ip);return p;}
+const ttlOf=ip=>H[ip].ttl0-(path(ip).length-1);
+const OPEN={fw:false},RUSH={fw:true,web:true,rdp:true,icmpIn:true,icmpOut:true};
+const pingOK=(ip,c)=>!!H[ip]&&(!c.fw||c.icmpIn);
+function portState(ip,p,c){const h=H[ip];if(!h)return'filtered';const o=h.open.includes(p);
+ if(!c.fw)return o?'open':'closed';
+ const ok=(c.web&&ip===WEB&&(p===80||p===443))||(c.rdp&&ip===FS&&p===3389);
+ return ok?(o?'open':'closed'):'filtered';}
+function trace(ip,c){const routers=path(ip).slice(0,-1),hops=[];
+ routers.forEach((a,i)=>hops.push(i<2||(a===FW?(!c.fw||c.icmpOut):(!c.fw||(c.icmpIn&&c.icmpOut)))?a:null));
+ const reached=pingOK(ip,c);if(reached)hops.push(ip);else while(hops.length<8)hops.push(null);return{hops,reached};}
+
+/* ---------- state ---------- */
+const KEY='map-short-v1';
+const R=()=>({disc:{},srv:false,off:false,flags:{},scanned:[]});
+const fresh=()=>({m:0,open:{},f0:{},f3:{},rounds:{1:R(),2:R(),3:R()},cfg:{web:true,rdp:true,icmpIn:true,icmpOut:true},defended:false,find:{},q:{},wrong:{},name:'',codeSent:false,log:[],hist:[]});
+let S=fresh();
+try{const sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv&&sv.rounds)S=Object.assign(fresh(),sv);}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const roundOf=m=>1;
+const cfgFor=n=>n===1?OPEN:n===2?RUSH:Object.assign({fw:true},S.cfg);
+const DAYS={1:'Monday',2:'Wednesday',3:'Friday'};
+const user=()=>S.m===3?'it':'eve';
+const PS=()=>'you@laptop:~$';
+
+/* ---------- terminal output ---------- */
+const outEl=$('out'),cmdEl=$('cmd');
+const linkIPs=h=>h.replace(/\b(?:198\.51\.100|203\.0\.113)\.\d{1,3}(?![\d\/])/g,ip=>`<button class="ipb" data-ip="${ip}" tabindex="-1">${ip}</button>`);
+function push(h,c){S.log.push({h,c:c||''});if(S.log.length>700)S.log.splice(0,S.log.length-700);
+ const d=document.createElement('div');if(c)d.className=c;d.innerHTML=h;outEl.appendChild(d);outEl.scrollTop=outEl.scrollHeight;}
+const say=(t,c)=>push(linkIPs(esc(t)),c);
+async function slow(lines,ms){for(const [t,c] of lines){say(t,c);await sleep(ms);}}
+function redraw(){outEl.innerHTML=S.log.map(l=>`<div${l.c?` class="${l.c}"`:''}>${l.h}</div>`).join('');outEl.scrollTop=outEl.scrollHeight;}
+outEl.addEventListener('click',e=>{const b=e.target.closest('.ipb');if(b){const v=cmdEl.value;cmdEl.value=v+(v&&!v.endsWith(' ')?' ':'')+b.dataset.ip;cmdEl.focus();return;}
+ if(!getSelection().toString())cmdEl.focus();});
+$('termbox').addEventListener('click',e=>{if(e.target===$('termbox')||e.target.classList.contains('inrow'))cmdEl.focus();});
+
+const MOTD=[
+ ['  ==========================================================','g'],
+ ['   MAP THE NETWORK','w'],
+ ['   target: www.sunnydayprint.example      you: 192.0.2.66','g'],
+ ['  ==========================================================','g'],
+ ['',''],
+ ['  Type help to see your commands. Type man nmap to read about one.','d'],
+ ['  Select any address in the output to add it to your command line.','d'],
+ ['  The up arrow repeats an earlier command.','d'],['','']];
+const BANNERS={
+ 1:['This network has no firewall.','Every packet you send reaches every device.'],
+ 2:['All findings correct.','Get your completion code in the mission panel.']};
+function banner(m){const b=BANNERS[m];if(!b)return;const w=Math.max(...b.map(x=>x.length))+2;
+ say('',''),say(' '+'─'.repeat(w),'c');b.forEach(x=>say('  '+x,'c'));say(' '+'─'.repeat(w),'c');say('','');}
+
+/* ---------- man pages ---------- */
+const MAN={
+nmap:`NMAP(1)                      Lab manual
+
+NAME
+    nmap - find live devices and the services they run
+
+PING SWEEP
+    nmap -sn 198.51.100.0/24
+    Sends an ICMP echo request to all 256 addresses in the block.
+    Each device that answers is listed as "Host is up," with the
+    TTL from its reply. Type man ping to learn what TTL tells you.
+
+PORT SCAN
+    nmap 198.51.100.10
+    nmap -p 22,80 198.51.100.10
+    Sends a TCP SYN, the first message of a handshake, to 10
+    common ports (or to the ports after -p) and reports each one:
+      open      answered SYN-ACK: a service is listening
+      closed    answered with a reset (RST): the device is up,
+                but nothing listens on that port
+      filtered  no answer at all: something dropped the probe,
+                or nothing is at that address. You cannot
+                tell which.
+
+COMMON PORTS
+    22   SSH: remote login          135   Windows RPC
+    25   SMTP: email                445   SMB: Windows file sharing
+    53   DNS: name lookups          3306  MySQL: a database
+    80   HTTP: websites             3389  RDP: Windows Remote Desktop
+    443  HTTPS: secure websites     9100  raw printing: print jobs`,
+ping:`PING(1)                      Lab manual
+
+NAME
+    ping - check whether one address answers
+
+SYNOPSIS
+    ping 198.51.100.10
+    ping -c 2 198.51.100.10      (send only 2 requests)
+
+DESCRIPTION
+    Sends ICMP echo requests. A device that is up, and allowed to
+    answer, sends back an echo reply.
+
+TTL IN THE REPLY
+    A device sets the TTL when it sends a packet, and every router
+    on the way back lowers it by 1. Starting values:
+      64    Linux and most printers
+      128   Windows
+      255   routers and firewalls
+    So a reply with ttl=61 started at 64 and passed 3 routers.`,
+traceroute:`TRACEROUTE(1)                Lab manual
+
+NAME
+    traceroute - list the routers between you and an address
+
+SYNOPSIS
+    traceroute 203.0.113.11
+
+DESCRIPTION
+    Sends a packet with TTL 1, then TTL 2, then TTL 3, and so on.
+    Every router lowers the TTL by 1. The router that lowers it
+    to 0 drops the packet and sends back an ICMP Time Exceeded
+    message from its own address. So each router on the path
+    reveals itself, one hop at a time.
+
+    * * *   means no answer came back for that hop. Something
+            dropped the probe or the reply.`,
+whois:`WHOIS(1)                     Lab manual
+
+NAME
+    whois - look up who owns an address or a domain
+
+SYNOPSIS
+    whois 198.51.100.10
+
+DESCRIPTION
+    Address records are public. Run whois on one of an
+    organization's IP addresses to see which address blocks
+    are assigned to it.`,
+host:`HOST(1)                      Lab manual
+
+NAME
+    host - look up the IP address of a name
+
+SYNOPSIS
+    host www.sunnydayprint.example
+
+DESCRIPTION
+    Asks DNS which IP address belongs to a name. Anyone can do
+    this. It is how a browser finds a website.`,
+map:`MAP(1)                       Lab manual
+
+NAME
+    map - show your map of what you have learned so far
+
+DESCRIPTION
+    Draws every device you have found, with its TTL and open ports.
+    A device is placed in the tree only once a traceroute shows
+    the routers it sits behind. Until then, it is listed under
+    "Found, but not placed yet."`};
+
+/* ---------- Eve's map ---------- */
+const portLine=ports=>{if(!ports)return null;const o=Object.keys(ports).filter(p=>ports[p]==='open').map(Number).sort((a,b)=>a-b);
+ if(o.length)return 'open '+o.join(', ');return Object.values(ports).every(v=>v==='filtered')?'all filtered':'none open';};
+const srvSide=ip=>blkOf(ip)==='198.51.100';
+const placed=(r,ip)=>!!r.disc[ip]&&(srvSide(ip)?r.srv:r.off);
+function mapLines(r,day){
+ const L=[['YOUR MAP','w'],['',''],['192.0.2.66      you',''],[' └── internet (hops 1 and 2)','']];
+ const P=ALL.filter(ip=>placed(r,ip));
+ const f=(pre,ip)=>{const d=r.disc[ip];return [pre+ip.padEnd(16)+(d.ttl?'ttl '+d.ttl:'ttl ?').padEnd(10)+(portLine(d.ports)||'not scanned'),''];};
+ if(!P.includes(FW))L.push(['      └── ?    nothing placed yet','d']);
+ else{L.push(f('      └── ',FW));const kids=[WEB,FS,DB,IR].filter(ip=>P.includes(ip));
+  kids.forEach((ip,i)=>{const last=i===kids.length-1;L.push(f('           '+(last?'└── ':'├── '),ip));
+   if(ip===IR){const off=ALL.filter(x=>!srvSide(x)&&P.includes(x));off.forEach((o,j)=>L.push(f('           '+(last?'    ':'│   ')+(j===off.length-1?'└── ':'├── '),o)));}});}
+ const un=ALL.filter(ip=>r.disc[ip]&&!placed(r,ip));L.push(['','']);
+ if(!Object.keys(r.disc).length)L.push(['Nothing found yet. Try a ping sweep: nmap -sn 198.51.100.0/24','d']);
+ else if(un.length){L.push(['Found, but not placed yet (a traceroute shows where they connect):','d']);un.forEach(ip=>L.push(f('     ',ip)));}
+ L.push(['',''],[`Devices on the map: ${P.length}. Devices found: ${Object.keys(r.disc).length}.`,'d']);return L;}
+
+/* ---------- commands ---------- */
+const STAY='lab: stay on target. Scan only the target\'s addresses (198.51.100.x and 203.0.113.x). Scanning anyone else without permission is against the law.';
+const resolve=t=>/^(www\.)?sunnydayprint\.example$/i.test(t)?WEB:t;
+
+async function run(line){
+ const tk=line.trim().split(/\s+/).filter(Boolean),cmd=(tk[0]||'').toLowerCase(),args=tk.slice(1);
+ const rn=roundOf(S.m),r=rn?S.rounds[rn]:null,c=rn?cfgFor(rn):null;
+ const eveTools=['nmap','ping','traceroute','map','whois','host','nslookup'];
+ if(!cmd)return;
+ 
+ switch(cmd){
+ case 'help':
+  [['Commands you can use:',''],['  host <name>             look up the IP address of a name',''],['  whois <address>         see who owns an address, and their blocks',''],['  ping <address>          send ICMP echo requests to one address',''],['  nmap -sn <block>        ping sweep: find live devices in a block',''],['  nmap <address>          port scan one address',''],['  traceroute <address>    list the routers on the path to an address',''],['  map                     show your map of what you have learned',''],['  man <command>           read the manual, for example man nmap',''],['  history, clear, whoami','']].forEach(([t,k])=>say(t,k));
+  return;
+ case 'clear':S.log=[];redraw();return;
+ case 'whoami':say(user());return;
+ case 'history':S.hist.forEach((h,i)=>say(String(i+1).padStart(4)+'  '+h));return;
+ case 'man':{const p=(args[0]||'').toLowerCase();if(!p){say('What manual page do you want? For example: man nmap','e');return;}
+  if(!MAN[p]){say(`No manual entry for ${p}. Try: ${Object.keys(MAN).join(', ')}`,'e');return;}
+  MAN[p].split('\n').forEach(t=>say(t,/^[A-Z][A-Z ]+$/.test(t.trim())&&t.trim().length>2?'w':''));return;}
+ case 'host':case 'nslookup':{const t=(args[0]||'').toLowerCase();
+  if(!t){say(`Usage: ${cmd} www.sunnydayprint.example`,'e');return;}
+  if(/^(www\.)?sunnydayprint\.example$/.test(t)){say(`www.sunnydayprint.example has address ${WEB}`);S.f0.host=true;}
+  else if(isIP(t))say(`${t} has no name in this simulator. Try whois ${t}`,'d');
+  else say(`Host ${t} not found: 3(NXDOMAIN)`,'e');break;}
+ case 'whois':{const t=(args[0]||'').toLowerCase();
+  if(!t){say('Usage: whois 198.51.100.10','e');return;}
+  if(/^(www\.)?sunnydayprint\.example$/.test(t)){['Domain Name:    SUNNYDAYPRINT.EXAMPLE','Registrant:     Sunny Day Print','Name Server:    ns1.lakesideinternet.example',''].forEach(x=>say(x));say('Domain records do not list address blocks. Run whois on one of the company\'s IP addresses.','d');return;}
+  if(isIP(t)&&inScope(t)){[['NetRange:       198.51.100.0 - 198.51.100.255',''],['CIDR:           198.51.100.0/24',''],['OrgName:        Sunny Day Print',''],['NetType:        Reassigned, public addresses',''],['',''],['NetRange:       203.0.113.0 - 203.0.113.255',''],['CIDR:           203.0.113.0/24',''],['OrgName:        Sunny Day Print',''],['NetType:        Reassigned, public addresses',''],['',''],['Comment:        Both blocks are assigned to Sunny Day Print by','d'],['                Lakeside Internet.','d']].forEach(([x,k])=>say(x,k));S.f0.whois=true;break;}
+  if(isIP(t)){say(`No record for ${t} in this simulator. Try one of the target's addresses.`,'e');return;}
+  say(`No match for "${t}".`,'e');return;}
+ case 'ping':{let n=4,t=null;for(let i=0;i<args.length;i++){if(args[i]==='-c'){n=Math.max(1,Math.min(10,parseInt(args[++i])||4));}else t=args[i];}
+  if(!t){say('Usage: ping 198.51.100.10','e');return;}t=resolve(t);
+  if(!isIP(t)){say(`ping: ${t}: Name or service not known`,'e');return;}if(!inScope(t)){say(STAY,'e');return;}
+  say(`PING ${t} (${t}) 56(84) bytes of data.`);const ok=pingOK(t,c);
+  for(let i=1;i<=n;i++){await sleep(220);if(ok)say(`64 bytes from ${t}: icmp_seq=${i} ttl=${ttlOf(t)} time=${(18+Math.random()*9).toFixed(1)} ms`);}
+  if(!ok)await sleep(300);
+  say('');say(`--- ${t} ping statistics ---`,'d');say(`${n} packets transmitted, ${ok?n:0} received, ${ok?0:100}% packet loss`,ok?'d':'e');
+  if(ok){r.disc[t]=r.disc[t]||{};r.disc[t].ttl=ttlOf(t);}break;}
+ case 'nmap':{
+  const known=['-sn','-ss','-st','-pn','-pe','-v','-n','-p'];let ports=null,tg=[],bad=null;
+  for(let i=0;i<args.length;i++){const a=args[i],lo=a.toLowerCase();
+   if(lo==='-p'){ports=args[++i]||'';continue;}if(/^-p\d/.test(lo)){ports=a.slice(2);continue;}
+   if(a.startsWith('-')){if(!known.includes(lo))bad=a;continue;}tg.push(a);}
+  const sn=args.some(a=>a.toLowerCase()==='-sn');
+  if(bad){say(`nmap: this simulator does not know the option ${bad}. Type man nmap to see the options it knows.`,'e');return;}
+  if(!tg.length){say('Usage: nmap -sn 198.51.100.0/24   (ping sweep)','e');say('       nmap 198.51.100.10        (port scan)','e');return;}
+  if(tg.length>1){say('lab: scan one target at a time.','e');return;}
+  let t=resolve(tg[0]);const cid=t.match(/^(\d{1,3}\.\d{1,3}\.\d{1,3})\.0\/24$/);
+  if(cid){const b=cid[1];if(!BLOCKS[b]){say(STAY,'e');return;}
+   if(!sn){say('lab: port scanning all 256 addresses one by one would take a long time.','e');say('Find the live devices first with nmap -sn, then port scan one address at a time.','d');return;}
+   say(`Starting Nmap ping sweep of ${BLOCKS[b]} (256 addresses)`);
+   const hits=ALL.filter(ip=>blkOf(ip)===b&&pingOK(ip,c));await sleep(400);
+   for(const ip of hits){say(`Nmap scan report for ${ip}`);say(`Host is up (ttl=${ttlOf(ip)}).`,'d');r.disc[ip]=r.disc[ip]||{};r.disc[ip].ttl=ttlOf(ip);await sleep(160);}
+   say(`Nmap done: 256 IP addresses (${hits.length} host${hits.length===1?'':'s'} up) scanned`,hits.length?'g':'e');r.flags['sw'+b]=true;break;}
+  if(!isIP(t)){say(`Failed to resolve "${t}".`,'e');return;}if(!inScope(t)){say(STAY,'e');return;}
+  if(sn){say(`Starting Nmap ping sweep of ${t}`);await sleep(300);
+   if(pingOK(t,c)){say(`Nmap scan report for ${t}`);say(`Host is up (ttl=${ttlOf(t)}).`,'d');r.disc[t]=r.disc[t]||{};r.disc[t].ttl=ttlOf(t);say('Nmap done: 1 IP address (1 host up) scanned','g');}
+   else say('Nmap done: 1 IP address (0 hosts up) scanned','e');break;}
+  let list=TOP;if(ports!==null){list=ports.split(',').map(x=>parseInt(x,10));
+   if(!list.length||list.some(p=>!(p>=1&&p<=65535))){say('nmap: ports must be numbers from 1 to 65535, separated by commas, like -p 22,80','e');return;}}
+  say(`Starting Nmap port scan of ${t} (${list.length} port${list.length===1?'':'s'})`);await sleep(500);
+  const st={};list.forEach(p=>st[p]=portState(t,p,c));
+  const quiet=list.every(p=>st[p]==='filtered');
+  if(quiet)say(`All ${list.length} scanned port${list.length===1?' on '+t+' is':'s on '+t+' are'} filtered (no-response).`,'e');
+  else{say(`Nmap scan report for ${t}`);say('PORT       STATE     SERVICE          REASON','d');
+   list.forEach(p=>{const v=st[p];say(`${(p+'/tcp').padEnd(11)}${v.padEnd(10)}${(SVC[p]||'unknown').padEnd(17)}${{open:'syn-ack',closed:'reset',filtered:'no-response'}[v]}`,v==='open'?'w':'d');});}
+  say(`Nmap done: 1 IP address scanned`,'d');
+  if(!quiet||r.disc[t]){r.disc[t]=r.disc[t]||{};r.disc[t].ports=Object.assign(r.disc[t].ports||{},st);}
+  if(!r.scanned.includes(t))r.scanned.push(t);break;}
+ case 'traceroute':{let t=resolve(args.filter(a=>!a.startsWith('-'))[0]||'');
+  if(!t){say('Usage: traceroute 203.0.113.11','e');return;}
+  if(!isIP(t)){say(`traceroute: unknown host ${t}`,'e');return;}if(!inScope(t)){say(STAY,'e');return;}
+  say(`traceroute to ${t} (${t}), 8 hops max, ICMP probes`);
+  const {hops,reached}=trace(t,c),names={'192.0.2.1':'(your home router)','192.0.2.254':'(your internet provider)'};
+  for(let i=0;i<hops.length;i++){await sleep(hops[i]?260:420);const a=hops[i],n=String(i+1).padStart(2);
+   if(a){say(`${n}  ${a.padEnd(16)}${names[a]||(18+i*2.1+Math.random()*3).toFixed(1)+' ms'}`);if(inScope(a)){r.disc[a]=r.disc[a]||{};if(a===FW)r.srv=true;if(a===IR){r.off=true;r.srv=true;}}}
+   else say(`${n}  * * *`,'d');}
+  if(!reached)say(`No reply from ${t} after 8 hops.`,'e');
+  if(!srvSide(t))r.flags.trOff=true;break;}
+ case 'map':mapLines(r,DAYS[rn]).forEach(([t,k])=>say(t,k));r.flags.map=true;break;
+ case 'sudo':say(`${user()} is not in the sudoers file. This incident will be reported.`,'e');return;
+ case 'exit':case 'logout':say('There is nowhere else to go. Keep going.','d');return;
+ default:say(`bash: ${tk[0]}: command not found. Type help to see your commands.`,'e');return;}
+ save();updatePanel();
+}
+
+let busy=false,hi=-1;
+cmdEl.addEventListener('keydown',async e=>{
+ if(e.key==='ArrowUp'||e.key==='ArrowDown'){if(!S.hist.length)return;e.preventDefault();
+  hi=e.key==='ArrowUp'?(hi<0?S.hist.length-1:Math.max(0,hi-1)):(hi<0?-1:hi+1);
+  if(hi>=S.hist.length||hi<0){hi=-1;cmdEl.value='';}else cmdEl.value=S.hist[hi];return;}
+ if(e.key!=='Enter'||busy)return;
+ const line=cmdEl.value;cmdEl.value='';hi=-1;
+ push(`<span class="ps">${esc(PS())}</span> ${esc(line)}`);
+ if(line.trim()){S.hist.push(line.trim());if(S.hist.length>100)S.hist.shift();}
+ busy=true;try{await run(line);}finally{busy=false;save();}
+});
+
+/* ---------- missions ---------- */
+const r1=()=>S.rounds[1],r2=()=>S.rounds[2],r3=()=>S.rounds[3];
+const both=r=>r.flags['sw198.51.100']&&r.flags['sw203.0.113'];
+const M=[
+ {kick:'Mission 1',title:'Find the target',
+  body:["You are outside a company's network, and you cannot see its wiring. All you can do is send packets in and study what comes back. Every reply is a clue, and so is every silence. This is reconnaissance, and what it produces is a map: which devices exist, what each one runs, and how they connect.",
+   "Real attackers start with public records. Type each command below into the terminal and press Enter."],
+  aside:"In this lab, you scan only the target's addresses. Scanning a real network without the owner's permission is against the law, even if you are only looking.",
+  tasks:[{t:()=>"Look up the company website's address: <code>host www.sunnydayprint.example</code>",d:()=>S.f0.host},
+   {t:()=>"Find out which addresses the company owns: <code>whois 198.51.100.10</code>",d:()=>S.f0.whois}],
+  after:"The company owns two blocks of public addresses: 198.51.100.0/24 and 203.0.113.0/24. Because they are public, packets from the internet can be routed to every device in them."},
+ {kick:'Mission 2',title:'Scan with no firewall',how:true,
+  body:["This network has no firewall, so every packet from the internet reaches every device. Use the tools below, then answer the findings."],
+  tasks:[{t:()=>'Ping sweep the first block: <code>nmap -sn 198.51.100.0/24</code>',d:()=>r1().flags['sw198.51.100']},
+   {t:()=>'Ping sweep the second block: <code>nmap -sn 203.0.113.0/24</code>',d:()=>r1().flags['sw203.0.113']},
+   {t:()=>`Port scan at least three devices you found, for example <code>nmap 198.51.100.10</code> (${Math.min(3,r1().scanned.length)} of 3)`,d:()=>r1().scanned.length>=3},
+   {t:()=>'Trace the path to a device in the second block: <code>traceroute 203.0.113.11</code>',d:()=>r1().flags.trOff},
+   {t:()=>'Look at what you have learned: <code>map</code>',d:()=>r1().flags.map}],
+  qs:[
+   {q:'How many devices answered your ping sweeps, counting both address blocks?',opts:['8','5','3','10'],fb:{1:'That is only one block. Did you sweep 203.0.113.0/24 too?',2:'That is only one block. Did you sweep 198.51.100.0/24 too?',3:'Count the "Host is up" lines again, across both sweeps.'}},
+   {q:'What operating system is 198.51.100.20 most likely running?',opts:['Windows','Linux','None: it is a router','There is no way to tell'],fb:{1:'Check its TTL. Which starting value is it closest to: 64, 128 or 255? Type man ping if you need the list.',2:'Routers start at 255. Check its TTL.',3:'With no firewall, it answers pings. Compare its TTL with the starting values in man ping.'}},
+   {q:'Which address is the printer?',opts:['203.0.113.50','203.0.113.11','198.51.100.30','198.51.100.10'],fb:{def:'Port scan the devices. Which one has port 9100, used for print jobs, open? (man nmap lists the common ports.)'}},
+   {q:'The devices in 203.0.113.0/24 sit behind which router?',opts:['198.51.100.254','198.51.100.1','192.0.2.254','203.0.113.50'],fb:{1:'198.51.100.1 is the first router into the company. Look at your traceroute to a 203.0.113.x device: which router comes right before it?',2:'192.0.2.254 belongs to your internet provider. It comes before you even reach the company.',3:'That device has port 9100 open. Look at your traceroute, or at map.'}}],
+  done:"With no firewall, every device answered every tool, and your map is complete. A firewall would decide which of these replies ever leave the network."},
+ {kick:'Finish',title:'Get your completion code',final:true}];
+const HOW=`<details class="how" open><summary>How the tools work</summary><div>
+<p><b>Ping sweep.</b> <code>nmap -sn</code> sends an ICMP echo request to every address in a block. Any device that replies is up, and the TTL in its reply hints at its operating system.</p>
+<p><b>Port scan.</b> <code>nmap</code> sends a TCP SYN, the first message of a handshake, to common ports on one address. An open port answers SYN-ACK. A closed port answers with a reset (RST). A filtered port gives no answer at all, because something dropped the packet.</p>
+<p><b>Traceroute.</b> <code>traceroute</code> sends packets with a TTL of 1, then 2, then 3. The router that lowers the TTL to 0 drops the packet and sends back an ICMP Time Exceeded message from its own address, so each router on the path reveals itself.</p>
+<p style="margin:0">For details, type <code>man nmap</code>, <code>man ping</code> or <code>man traceroute</code>.</p></div></details>`;
+
+const panel=$('panel');
+const tasksDone=i=>(M[i].tasks||[]).every(t=>t.d());
+const F=i=>S.find[i]||(S.find[i]={solved:{},order:{}});
+const qsDone=i=>!M[i].qs||M[i].qs.every((_,k)=>F(i).solved[k]);
+const missionDone=i=>tasksDone(i)&&qsDone(i);
+const taskList=(i,all)=>`<ul class="tasks">${M[i].tasks.map(t=>{const d=all||t.d();return `<li class="${d?'done':''}"><span class="box">[${d?'x':' '}]</span><span>${t.t()}</span></li>`;}).join('')}</ul>`;
+function pastBody(i){const m=M[i];
+ return `<div class="past">${(m.body||[]).map(p=>`<p>${esc(p)}</p>`).join('')}${m.tasks?taskList(i,true):''}${m.qs?`<p style="margin-top:10px"><b>Findings</b></p>${m.qs.map(q=>`<p>${esc(q.q)}<br><span style="color:var(--ok)">${esc(q.opts[0])}</span></p>`).join('')}`:''}${m.after?`<p>${esc(m.after)}</p>`:''}${m.done?`<p>${esc(m.done)}</p>`:''}</div>`;}
+
+function renderPanel(){
+ const i=S.m,m=M[i];
+ let h=`<div class="ph"><h1>Missions</h1><span>${i+1} of ${M.length}</span></div><div class="pbar"><i style="width:${Math.round(i/(M.length-1)*100)}%"></i></div>`;
+ for(let k=0;k<i;k++)h+=`<button class="mhead" data-k="${k}" aria-expanded="${!!S.open[k]}"><span class="ck">✓</span><span>${esc(M[k].title)}</span><span class="chev">›</span></button>${S.open[k]?pastBody(k):''}`;
+ h+=`<div class="cur"><p class="kick">${esc(m.kick)}</p><h2>${esc(m.title)}</h2>`;
+ if(m.final)h+=finalHTML();else if(m.quiz)h+=quizHTML();
+ else{h+=(m.body||[]).map(p=>`<p>${esc(p)}</p>`).join('')+(m.how?HOW:'')+(m.aside?`<p class="aside">${esc(m.aside)}</p>`:'')+`<div id="tl">${taskList(i)}</div><div id="fz"></div><div id="nx"></div>`;}
+ h+=`</div><div class="foot"><details class="verify"><summary>For the teacher: verify a completion code</summary><div class="vb">
+  <label>Student name (exactly as they typed it)<input class="txt" id="vname" autocomplete="off"></label>
+  <label>Completion code<input class="txt" id="vcode" autocomplete="off" placeholder="SCAN-4OF4-XXXXX"></label>
+  <div class="row" style="margin:0"><button class="btn" id="vcheck">Check</button></div><div id="vout" class="status"></div></div></details>
+  <button class="reset" id="reset">Start the whole activity over</button></div>`;
+ panel.innerHTML=h;
+ panel.querySelectorAll('.mhead').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;S.open[k]=!S.open[k];save();renderPanel();});
+ $('vcheck').onclick=verify;
+ let armed=false;$('reset').onclick=()=>{if(!armed){armed=true;$('reset').textContent='Click again to erase all your progress';setTimeout(()=>{armed=false;if($('reset'))$('reset').textContent='Start the whole activity over';},4000);return;}
+  S=fresh();save();boot();};
+ if(m.final)wireFinal();else if(m.quiz)wireQuiz();else updatePanel(true);
+ $('who').textContent='you@laptop: ~';$('ps1').textContent=PS();
+}
+
+function updatePanel(first){
+ const i=S.m,m=M[i];if(m.quiz||m.final||!$('tl'))return;
+ $('tl').innerHTML=taskList(i);
+ const td=tasksDone(i);
+ if(td&&m.after&&!$('aft'))$('tl').insertAdjacentHTML('beforeend',`<div class="after" id="aft">${esc(m.after)}</div>`);
+ if(td&&m.qs&&!$('finds'))renderFinds(i);
+ if(missionDone(i))showNext(i);
+}
+function renderFinds(i){const m=M[i],f=F(i);
+ $('fz').innerHTML=`<div class="finds" id="finds"><h3>Findings</h3><p class="status" style="margin:0">Use what is in your terminal to answer. You can check as many times as you need.</p>${m.qs.map((q,k)=>{const ord=f.order[k]||(f.order[k]=shuffle(q.opts.map((_,j)=>j)));const ok=!!f.solved[k];
+  return `<div class="dec"><p class="q">${k+1}. ${esc(q.q)}</p><select id="f${k}"${ok?' disabled class="right"':''}><option value="-1">Choose an answer</option>${ord.map(j=>`<option value="${j}"${ok&&j===0?' selected':''}>${esc(q.opts[j])}</option>`).join('')}</select><div class="hint" id="h${k}"></div></div>`;}).join('')}
+  <div class="row"><button class="btn primary" id="checkf">Check my findings</button></div></div>`;
+ save();
+ $('checkf').onclick=()=>{m.qs.forEach((q,k)=>{if(f.solved[k])return;const el=$('f'+k),v=+el.value,h=$('h'+k);el.classList.remove('right','wrong');
+   if(v===0){f.solved[k]=true;el.classList.add('right');el.disabled=true;h.textContent='';}
+   else if(v===-1)h.textContent='Choose an answer.';
+   else{el.classList.add('wrong');h.textContent='Not yet. '+(q.fb[v]||q.fb.def);}});
+  save();if(missionDone(i))showNext(i);};
+}
+function showNext(i){if($('nextm'))return;const m=M[i];
+ if($('checkf'))$('checkf').disabled=true;
+ $('nx').innerHTML=`${m.done?`<div class="msg"><b>Mission complete.</b>${esc(m.done)}</div>`:''}<div class="row"><button class="btn primary" id="nextm">Next mission</button></div>`;
+ $('nextm').onclick=()=>{S.m++;S.open={};save();banner(S.m);renderPanel();panel.scrollTop=0;cmdEl.focus();};
+}
+
+/* ---------- completion code ---------- */
+function finalHTML(){return `<p>You finished both missions. Enter your name, then generate your completion code. Type your name the way you want it recorded. You can generate it only once.</p>
+  <input class="txt" id="qname" placeholder="Your name" autocomplete="name" value="${esc(S.name||'')}">
+  <div class="row"><button class="btn primary" id="gencode">Generate my code</button><span class="status" id="cs1"></span></div>
+  <div id="codebox" class="hide"><div class="status">Your completion code</div><div class="code" id="codeval"></div>
+   <p class="status">Copy this and paste it into your Schoology submission so your teacher can check it. Copying includes your name.</p>
+   <div class="row"><button class="btn" id="copycode">Copy for Schoology</button><span class="status" id="cs2"></span></div>
+   <textarea id="copyfb" class="copybox hide" readonly aria-label="Your submission line, ready to copy"></textarea></div>`;}
+function wireFinal(){const total=M[1].qs.length;
+ const show=()=>{if(S.codeSent){$('qname').readOnly=true;$('gencode').classList.add('hide');$('codebox').classList.remove('hide');$('codeval').textContent=codeFor(S.name,total,total);}};
+ $('qname').oninput=()=>{S.name=$('qname').value;save();};
+ $('gencode').onclick=()=>{const nm=($('qname').value||'').trim();if(!nm){$('cs1').textContent='Enter your name first.';$('qname').focus();return;}S.name=nm;S.codeSent=true;save();$('cs1').textContent='';show();};
+ $('copycode').onclick=async()=>{const txt='Map the Network (short) — Name: '+S.name+' — Code: '+codeFor(S.name,total,total);
+  try{await navigator.clipboard.writeText(txt);$('cs2').textContent='Copied. Paste it into your Schoology submission.';}
+  catch(e){const t=$('copyfb');t.value=txt;t.classList.remove('hide');t.focus();t.select();$('cs2').textContent='Press Ctrl+C (or Cmd+C) to copy the line below, then paste it into Schoology.';}};
+ show();}
+/* ---------- quiz and code ---------- */
+function quizHTML(){const qz=M[S.m].quiz;
+ return `<p>Answer all four correctly to finish. If you miss one, try again. Your completion code appears once all four are right.</p>`+
+ qz.map((q,i)=>{const ord=shuffle(q.opts.map((_,j)=>j));return `<div class="quiz"><p class="q">${i+1}. ${esc(q.q)}</p><div class="opts">${ord.map(j=>`<button data-q="${i}" data-j="${j}">${esc(q.opts[j])}</button>`).join('')}</div><div class="why" id="why${i}"></div></div>`;}).join('')+
+ `<div id="score" class="msg hide"></div><div id="finish" class="hide" style="margin-top:12px">
+  <p class="q" style="font-weight:600">Enter your name, then generate your completion code. Type your name the way you want it recorded. You can generate it only once.</p>
+  <input class="txt" id="qname" placeholder="Your name" autocomplete="name" value="${esc(S.name||'')}">
+  <div class="row"><button class="btn primary" id="gencode">Generate my code</button><span class="status" id="cs1"></span></div>
+  <div id="codebox" class="hide"><div class="status">Your completion code</div><div class="code" id="codeval"></div>
+   <p class="status">Copy this and paste it into your Schoology submission so your teacher can check it. Copying includes your name.</p>
+   <div class="row"><button class="btn" id="copycode">Copy for Schoology</button><span class="status" id="cs2"></span></div>
+   <textarea id="copyfb" class="copybox hide" readonly aria-label="Your submission line, ready to copy"></textarea></div></div>`;}
+function wireQuiz(){const qz=M[S.m].quiz,total=qz.length;
+ const show=()=>{if(S.codeSent){$('qname').readOnly=true;$('gencode').classList.add('hide');$('codebox').classList.remove('hide');$('codeval').textContent=codeFor(S.name,total,total);}};
+ const apply=()=>{qz.forEach((q,i)=>{const ok=!!S.q[i],wr=S.wrong[i]||[];
+   panel.querySelectorAll(`.opts button[data-q="${i}"]`).forEach(b=>{const j=+b.dataset.j;b.classList.toggle('right',ok&&j===q.ans);b.classList.toggle('wrong',wr.includes(j));b.disabled=ok||wr.includes(j);});
+   const w=$('why'+i);if(ok){w.innerHTML=`<b>Correct.</b> ${esc(q.why)}`;w.classList.add('show');}else if(wr.length){w.innerHTML='<b>Not quite. Try again.</b>';w.classList.add('show');}else{w.classList.remove('show');w.innerHTML='';}});
+  const all=qz.every((_,i)=>S.q[i]);$('score').classList.toggle('hide',!all);$('finish').classList.toggle('hide',!all);
+  if(all){$('score').innerHTML='<b>All four correct. Nice work.</b>Enter your name below and generate your completion code.';show();}};
+ panel.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{const i=+b.dataset.q,j=+b.dataset.j;if(S.q[i])return;
+  if(j===qz[i].ans)S.q[i]=true;else{S.wrong[i]=S.wrong[i]||[];if(!S.wrong[i].includes(j))S.wrong[i].push(j);}save();apply();});
+ $('qname').oninput=()=>{S.name=$('qname').value;save();};
+ $('gencode').onclick=()=>{const nm=($('qname').value||'').trim();if(!nm){$('cs1').textContent='Enter your name first.';$('qname').focus();return;}S.name=nm;S.codeSent=true;save();$('cs1').textContent='';show();};
+ $('copycode').onclick=async()=>{const txt='Be Eve: Map the Network — Name: '+S.name+' — Code: '+codeFor(S.name,total,total);
+  try{await navigator.clipboard.writeText(txt);$('cs2').textContent='Copied. Paste it into your Schoology submission.';}
+  catch(e){const t=$('copyfb');t.value=txt;t.classList.remove('hide');t.focus();t.select();$('cs2').textContent='Press Ctrl+C (or Cmd+C) to copy the line below, then paste it into Schoology.';}};
+ apply();}
+const SALT='sunnyday-mapshort-v1';
+const h32=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193);}return h>>>0;};
+const normName=n=>n.trim().toLowerCase().replace(/\s+/g,' ');
+const codeFor=(name,score,total)=>{const tail=(h32(normName(name)+'|'+score+'|'+total+'|'+SALT).toString(36).toUpperCase()+'00000').slice(0,5);return 'SCAN-'+score+'OF'+total+'-'+tail;};
+function verify(){const nm=($('vname').value||'').trim(),code=($('vcode').value||'').trim().toUpperCase(),out=$('vout');
+ const m=code.match(/^SCAN-(\d+)OF(\d+)-([A-Z0-9]{5})$/);
+ if(!nm){out.className='status vno';out.textContent='Enter the student name.';return;}
+ if(!m){out.className='status vno';out.textContent='That is not a valid code format (expected SCAN-#OF#-XXXXX).';return;}
+ if(codeFor(nm,+m[1],+m[2])===code){out.className='status vok';out.textContent=`Valid. ${nm} completed the activity.`;}
+ else{out.className='status vno';out.textContent='Does not match. Check that the name is spelled exactly as the student typed it, or the code may have been altered.';}}
+
+function boot(){if(!S.log.length){MOTD.forEach(([t,c])=>say(t,c));}else redraw();renderPanel();save();}
+boot();
+if(matchMedia('(min-width:901px)').matches)cmdEl.focus();
+}
+</script>
+</body>
+</html>
