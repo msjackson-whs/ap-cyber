@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linked list node practice</title>
+<meta name="claude:search" content="A self-checking practice page for rearranging linked list nodes in Java. Students draw the after picture for given code by clicking arrows, or type the code that turns a before picture into an after picture, and the page runs it and shows what happened step by step. Box-and-arrow node diagrams on a white page with a teal header band, like a programming lab worksheet with built-in feedback.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;600&family=Roboto+Slab:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6edef);--mute:light-dark(#5d6873,#93a3a8);--line:light-dark(#cfd7dc,#2b3c40);--panel:light-dark(#eef4f4,#132024);--teal:light-dark(#0b5d63,#0e6c73);--tealtx:light-dark(#0b5d63,#6fd0d6);--sel:light-dark(#b85400,#ffa24a);--bad:light-dark(#b3261e,#ff8a80);--good:light-dark(#17703a,#79d398);--chg:light-dark(#1a56c4,#8db6ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Roboto Slab",Georgia,serif;overflow-x:clip}
+pre,code,textarea{font-family:"Roboto Mono",ui-monospace,Menlo,Consolas,monospace}
+pre{overflow-x:auto}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--teal);background:var(--bg);color:var(--tealtx);cursor:pointer;font-weight:600}
+button.pri{background:var(--teal);color:#fff;border-color:var(--teal)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<marker id="ah-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink)"/></marker>
+<marker id="ah-mute" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--mute)"/></marker>
+<marker id="ah-sel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--sel)"/></marker>
+<marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--bad)"/></marker>
+<marker id="ah-chg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--chg)"/></marker>
+</defs>
+</svg>
+
+<style>
+.band{background:var(--teal);color:#fff}
+.band .in{max-width:1240px;margin:0 auto;padding:18px 20px 0}
+.band h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0 0 4px;font-weight:700}
+.band p{margin:0 0 14px;opacity:.9}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;align-items:flex-end}
+.tabs button{border:0;border-radius:8px 8px 0 0;background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+.tabs button[aria-current=true]{background:var(--bg);color:var(--tealtx)}
+.tabs .who{margin-left:auto;align-self:center;padding:0 4px 8px;font-size:14px;opacity:.9}
+</style>
+<header class="band"><div class="in">
+<h1>Rearranging list nodes</h1>
+<p>Advanced Programming Topics: practice with <code>ListNode</code> pictures and code</p>
+<nav class="tabs" id="tabs"></nav>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px 20px 60px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.chips button{min-width:44px;padding:6px 10px;font-weight:600;border-color:var(--line);color:var(--ink)}
+.chips button.done{background:var(--teal);border-color:var(--teal);color:#fff}
+.chips button.tried{border-color:var(--sel)}
+.chips button[aria-current=true]{outline:3px solid var(--sel);outline-offset:1px}
+.ph{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;margin-bottom:6px}
+.ph h2{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.1}
+.tag{font-size:13px;border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--mute)}
+.tag.ch{border-color:var(--sel);color:var(--sel)}
+.task{margin:0 0 14px;font-size:17px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-bottom:16px}
+figure{margin:0;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}
+figcaption{font-weight:700;font-size:14px;color:var(--mute);margin-bottom:6px}
+.pic{overflow-x:auto}
+.pic svg{display:block}
+.chain{font-family:"Roboto Mono",monospace;font-size:13px;color:var(--mute);margin-top:6px;line-height:1.5}
+pre.code{margin:0;font-size:17px;line-height:1.7;padding:10px 12px;background:var(--panel);border-radius:8px}
+.note{background:var(--panel);border-left:4px solid var(--sel);padding:8px 12px;border-radius:6px;margin:0 0 14px}
+.work{border:2px solid var(--teal);border-radius:12px;padding:14px;margin-bottom:14px}
+.work h3{margin:0 0 4px;font-size:18px}
+.how{margin:0 0 10px;color:var(--mute);font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.bar .st{flex:1 1 220px;font-size:15px}
+.st b{color:var(--sel)}
+.fb{border-radius:10px;padding:12px 14px;margin:12px 0;font-size:16px}
+.fb.ok{background:color-mix(in srgb,var(--good) 14%,var(--bg));border:1px solid var(--good)}
+.fb.no{background:color-mix(in srgb,var(--bad) 10%,var(--bg));border:1px solid var(--bad)}
+.fb.err{background:color-mix(in srgb,var(--sel) 12%,var(--bg));border:1px solid var(--sel)}
+.fb ul{margin:6px 0 0;padding-left:22px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+textarea{width:100%;font-size:17px;line-height:1.6;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);resize:vertical}
+.steps{border:2px solid var(--chg);border-radius:12px;padding:14px;margin:14px 0}
+.steps h3{margin:0 0 8px;font-size:18px;color:var(--chg)}
+.lines{margin:0 0 10px;padding:0;list-style:none;font-family:"Roboto Mono",monospace;font-size:16px}
+.lines li{padding:3px 10px;border-radius:6px}
+.lines li.on{background:color-mix(in srgb,var(--chg) 18%,var(--bg));font-weight:600}
+.lines li.bad{background:color-mix(in srgb,var(--bad) 16%,var(--bg))}
+.say{font-size:16px;margin:8px 0;min-height:2.5em}
+.say .lost{color:var(--bad);font-weight:600}
+svg .nd{fill:var(--bg);stroke:var(--ink);stroke-width:1.6}
+svg .tx{fill:var(--ink);font:600 17px "Roboto Slab",Georgia,serif}
+svg .lb{fill:var(--ink);font:600 16px "Roboto Mono",monospace}
+svg .sm{fill:var(--mute);font:12px "Roboto Slab",serif}
+svg .dot{fill:var(--ink)}
+svg .a{fill:none;stroke-width:1.8}
+svg .k-ink{stroke:var(--ink)}svg .k-mute{stroke:var(--mute)}svg .k-sel{stroke:var(--sel);stroke-width:3}svg .k-bad{stroke:var(--bad);stroke-width:2.6;stroke-dasharray:7 5}svg .k-chg{stroke:var(--chg);stroke-width:3}
+svg .nul{fill:var(--bg);stroke-width:1.8}
+svg .hit{cursor:pointer}
+svg .dot,svg .a,svg text,svg .nul{pointer-events:none}
+svg .vh{fill:transparent;stroke:none}
+svg .srcsel{stroke:var(--sel)!important;stroke-width:3.5!important}
+svg .srcbad{stroke:var(--bad)!important;stroke-width:3!important}
+svg .srcchg{stroke:var(--chg)!important;stroke-width:3!important}
+.picking svg .dbox:hover{stroke:var(--sel);stroke-width:3.5}
+.work.picking{border-color:var(--sel)}
+svg g.lostg{opacity:.38}
+.intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;align-items:start}
+.intro h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px}
+.intro ol{padding-left:22px}
+.intro li{margin-bottom:6px}
+label.nm{display:block;font-weight:700;margin:14px 0 6px}
+input[type=text]{font:inherit;font-size:17px;padding:10px 12px;width:100%;max-width:360px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-size:13px}
+td.ok{color:var(--good);font-weight:700}
+.big{font-size:clamp(30px,5vw,46px);font-weight:700;line-height:1;color:var(--tealtx)}
+.wk h2{font-size:22px;margin:28px 0 8px;border-bottom:2px solid #000;padding-bottom:4px}
+.wk .q{break-inside:avoid;border:1px solid #999;border-radius:8px;padding:10px 12px;margin:0 0 14px}
+.wk .q h3{margin:0 0 6px;font-size:16px}
+.wk .draw{border:1.5px dashed #888;border-radius:6px;height:190px;margin-top:8px;padding:6px;color:#777;font-size:13px}
+.wk .wl{border-bottom:1px solid #aaa;height:30px}
+.wk .two{display:flex;flex-wrap:wrap;gap:12px 40px;align-items:flex-start}
+.wk .two pre{flex:1 1 280px;white-space:pre-wrap;font-size:15px}
+.wk .pic svg{width:auto!important;max-width:100%;zoom:.66}
+.wk .draw{height:125px}
+.wk .q{margin-bottom:10px;padding:8px 12px}
+@media print{.band,.chips,.nav{display:none}main{padding:0}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<main id="app"><p>Loading the practice problems…</p></main>
+
+<script>
+/*LOGIC-START*/
+const P1 = [
+  {before:"list: 1 2", code:"list = list.next;"},
+  {before:"list: 1 2 3", code:"list.next.next = null;"},
+  {before:"list: 1 2 3", code:"list.next = list.next.next;"},
+  {before:"list: 1 2 | list2: 3 4", code:"list.next.next = list2;"},
+  {before:"list: 1 2 | list2: 3", code:"list2.next = list;\nlist = list2;"},
+  {before:"list: 1 2 3 | list2: 4", code:"list2.next = list.next;\nlist.next = list2;"},
+  {before:"list: 1 2 3 | list2: null", code:"list2 = list.next;\nlist.next = list.next.next;"},
+  {before:"list: 1 2 3 | list2: null", code:"list.next = list.next.next;\nlist2 = list.next;", note:"Look closely: these are the same two lines as Problem 7, in the opposite order."},
+  {before:"list: 1 2 3 | list2: null", code:"list2 = list.next;\nlist.next = list.next.next;\nlist2.next = null;"},
+  {before:"list: 1 2 | list2: 3 4", code:"list.next.next = list2.next;\nlist2.next = list;\nlist = list2;", challenge:true}
+];
+const P2 = [
+  {before:"list: 1 2 3", sol:"list = list.next;",
+   hint:"Only one variable changes. Which node should list point to now?"},
+  {before:"list: 1 2 3", sol:"list.next.next = null;",
+   hint:"Find the node holding 2. How do you reach it starting from list? Its next field should become null."},
+  {before:"list: 1 2 | list2: 3", sol:"list.next.next = list2;",
+   hint:"The node holding 2 needs its next field to point to the same node that list2 already points to."},
+  {before:"list: 1 3 | list2: 2", sol:"list2.next = list.next;\nlist.next = list2;",
+   hint:"Two next fields change. If you change list.next first, can you still reach the node holding 3? Order matters."},
+  {before:"list: 2 3 | list2: 1", sol:"list2.next = list;\nlist = list2;\nlist2 = null;",
+   hint:"First connect the node holding 1 to the front of the list. Then move list. Then take care of list2."},
+  {before:"list: 1 2 | p -> 2 | list2: 3", sol:"p.next = list2;\np = p.next;\nlist2 = null;",
+   hint:"p is on the last node. Attach the node holding 3 after it, move p forward one node, then make list2 let go."},
+  {before:"list: 1 2 3 | p -> 2", sol:"list.next = p.next;\np.next = list;\nlist = p;", challenge:true,
+   hint:"Before the node holding 1 lets go of the node holding 2, p is still holding on to 2. Save the node holding 3 inside the node holding 1 first."},
+  {before:"list: 1 2 3 4 | list2: null", sol:"list2 = list.next;\nlist.next = list2.next;\nlist2.next = list2.next.next;\nlist.next.next = null;", challenge:true,
+   hint:"Start by pointing list2 at the node holding 2. Then fix the next field of the node holding 1, then the node holding 2, and cut off the end last."}
+];
+
+function parseBefore(spec){
+  const s={vars:{},varOrder:[],next:{},nodes:[]};
+  for(const seg of spec.split('|')){
+    const t=seg.trim(); let m;
+    if((m=t.match(/^(\w+)\s*:\s*(.*)$/))){
+      const v=m[1], rest=m[2].trim(); s.varOrder.push(v);
+      if(rest==='null'){s.vars[v]=null;continue;}
+      const ids=rest.split(/\s+/).map(Number);
+      ids.forEach((id,i)=>{s.nodes.push(id);s.next[id]=i+1<ids.length?ids[i+1]:null;});
+      s.vars[v]=ids[0];
+    } else if((m=t.match(/^(\w+)\s*->\s*(\d+)$/))){s.varOrder.push(m[1]);s.vars[m[1]]=Number(m[2]);}
+  }
+  return s;
+}
+function clone(s){return {vars:{...s.vars},varOrder:[...s.varOrder],next:{...s.next},nodes:[...s.nodes]};}
+function reachable(s){
+  const r=new Set();
+  for(const v of s.varOrder){let c=s.vars[v];while(c!==null&&c!==undefined&&!r.has(c)){r.add(c);c=s.next[c];}}
+  return r;
+}
+function desc(id){return id===null||id===undefined?'null':'the node holding '+id;}
+function chainText(s,v){
+  let t=v, c=s.vars[v]; const seen=new Set();
+  while(c!==null){
+    if(seen.has(c)){return t+' → '+c+' → … (loops forever)';}
+    seen.add(c); t+=' → '+c; c=s.next[c];
+  }
+  return t+' → null';
+}
+function names(ids){ids=[...ids];return ids.length===1?'the node holding '+ids[0]:'the nodes holding '+ids.slice(0,-1).join(', ')+' and '+ids[ids.length-1];}
+
+const REF=/^([A-Za-z_]\w*)((?:\s*\.\s*next)*)$/;
+function parseRef(t){
+  t=t.trim(); if(t==='null') return {nul:true};
+  const m=t.match(REF); if(!m) return null;
+  const depth=(m[2].match(/next/g)||[]).length;
+  return {base:m[1],depth,text:m[1]+'.next'.repeat(depth)};
+}
+function refText(r,d){return r.base+'.next'.repeat(d);}
+function CE(msg){const e=new Error(msg);e.kind='compile';return e;}
+function RE(msg){const e=new Error(msg);e.kind='runtime';return e;}
+function caseHint(name,declared){for(const d of declared){if(d.toLowerCase()===name.toLowerCase()&&d!==name)return ' Java is case-sensitive: did you mean '+d+'?';}return '';}
+
+function parseStmt(st,declared){
+  if(/\bnew\b/.test(st)) throw CE('You do not need to create any new nodes. Every node you need is already in the before picture.');
+  if(/get[A-Z]\w*\s*\(|set[A-Z]\w*\s*\(/.test(st)) throw CE('Use the public field next directly (for example, list.next = list2;). No get or set methods are needed.');
+  if(/\.\s*(data|val|value|info)\b/.test(st)) throw CE('This practice only rearranges nodes, so you only need .next, never .data.');
+  if(/==|!=/.test(st)) throw CE('Each statement should be an assignment with a single =, like list.next = list2;');
+  const eq=st.split('=');
+  if(eq.length!==2) throw CE('Each statement should be exactly one assignment, like list.next = list2;');
+  let lhs=eq[0].trim(), decl=false;
+  const dm=lhs.match(/^ListNode\s+([A-Za-z_]\w*)$/);
+  if(dm){decl=true;lhs=dm[1];}
+  const L=parseRef(lhs), R=parseRef(eq[1]);
+  if(L&&L.nul) throw CE('null cannot go on the left side of =. The left side is the reference you are changing.');
+  if(!L||!R) throw CE('I cannot read "'+st+'". Use only variable names, .next, and null, like list.next.next = list2;');
+  if(decl&&declared.has(L.base)) throw CE('variable '+L.base+' is already defined. Remove the word ListNode to change the variable you already have.');
+  if(!R.nul&&!declared.has(R.base)) throw CE('cannot find symbol: variable '+R.base+'.'+caseHint(R.base,declared));
+  if(!decl&&!declared.has(L.base)) throw CE('cannot find symbol: variable '+L.base+'.'+caseHint(L.base,declared));
+  if(decl) declared.add(L.base);
+  return {L,R,decl,text:st};
+}
+function walk(s,ref,upto){
+  let v=s.vars[ref.base], t=ref.base;
+  for(let k=0;k<upto;k++){
+    if(v===null) throw RE('NullPointerException: '+t+' is null. Looking at null is fine, but the dot asks null for its next, and null cannot give us anything.');
+    v=s.next[v]; t+='.next';
+  }
+  return v;
+}
+function execStmt(s,a){
+  const {L,R,decl}=a;
+  if(L.depth===0){
+    const rv=R.nul?null:walk(s,R,R.depth);
+    const old=decl?undefined:s.vars[L.base];
+    if(decl) s.varOrder.push(L.base);
+    s.vars[L.base]=rv;
+    return {key:'v:'+L.base, say:(decl?'New variable ':'')+L.base+' now points to '+desc(rv)+'.', same:old===rv};
+  }
+  const obj=walk(s,L,L.depth-1);
+  const rv=R.nul?null:walk(s,R,R.depth);
+  if(obj===null) throw RE('NullPointerException: '+refText(L,L.depth-1)+' is null. Looking at null is fine, but the dot asks null for its next field, and null cannot give us anything.');
+  const old=s.next[obj]; s.next[obj]=rv;
+  return {key:'n:'+obj, say:'The next field of the node holding '+obj+' (reached by '+refText(L,L.depth-1)+') now points to '+desc(rv)+'.', same:old===rv};
+}
+function runCode(start,text){
+  const s=clone(start);
+  const steps=[{line:-1,state:clone(s),say:'Before any code runs.'}];
+  const lines=text.split('\n'), stmts=[], declared=new Set(start.varOrder);
+  for(let i=0;i<lines.length;i++){
+    const raw=lines[i].replace(/\/\/.*$/,'').trim();
+    if(!raw) continue;
+    if(!raw.endsWith(';')) return {steps,lines,error:{line:i,kind:'compile',msg:'Line '+(i+1)+' is missing a semicolon at the end.'},final:s};
+    for(const part of raw.split(';').map(x=>x.trim()).filter(Boolean)){
+      try{stmts.push({line:i,a:parseStmt(part,declared)});}
+      catch(e){return {steps,lines,error:{line:i,kind:'compile',msg:'Line '+(i+1)+': '+e.message},final:s};}
+    }
+  }
+  if(!stmts.length) return {steps,lines,error:{line:-1,kind:'compile',msg:'There is no code yet. Type one statement per line, each ending with a semicolon.'},final:s};
+  for(const st of stmts){
+    const before=reachable(s);
+    let r;
+    try{r=execStmt(s,st.a);}
+    catch(e){steps.push({line:st.line,state:clone(s),say:e.message,error:true});return {steps,lines,error:{line:st.line,kind:'runtime',msg:'Line '+(st.line+1)+': '+e.message},final:s};}
+    const after=reachable(s), lost=[...before].filter(n=>!after.has(n));
+    steps.push({line:st.line,state:clone(s),say:r.say+(r.same?' (Nothing changed: it already pointed there.)':''),key:r.key,lost});
+  }
+  return {steps,lines,error:null,final:s};
+}
+function diff(a,e){
+  const out=[];
+  for(const v of e.varOrder){
+    const av=a.vars[v]===undefined?null:a.vars[v], ev=e.vars[v];
+    if(av!==ev) out.push({key:'v:'+v,short:'the variable '+v+' (right now it points to '+desc(av)+')',full:v+' should point to '+desc(ev)+', but it points to '+desc(av)+'.'});
+  }
+  for(const n of reachable(e)){
+    if(a.next[n]!==e.next[n]) out.push({key:'n:'+n,short:'the next field of the node holding '+n+' (right now it points to '+desc(a.next[n])+')',full:'The next field of the node holding '+n+' should point to '+desc(e.next[n])+', but it points to '+desc(a.next[n])+'.'});
+  }
+  return out;
+}
+/*LOGIC-END*/
+</script>
+
+<script>
+{
+/* ---------- layout and drawing ---------- */
+const G={NW:84,DW:46,NH:40,COL:150,ROWH:125,LEFT:150,TOP:92};let MINY=0;
+
+function layout(s,includeLost){
+  const node={},vpos={};let row=0,maxCol=0;
+  const indeg={};s.nodes.forEach(n=>indeg[n]=0);s.nodes.forEach(n=>{const t=s.next[n];if(t!==null)indeg[t]++;});
+  const placeChain=start=>{let c=start,col=0;while(c!==null&&!node[c]){node[c]={x:G.LEFT+col*G.COL,y:G.TOP+row*G.ROWH,row,col};col++;c=s.next[c];}maxCol=Math.max(maxCol,col);};
+  const head=v=>{vpos[v]={kind:'head',row,cy:G.TOP+row*G.ROWH+G.NH/2};};
+  for(const pass of [1,2]) for(const v of s.varOrder){
+    if(vpos[v]) continue; const t=s.vars[v];
+    if(t===null){if(pass===1){head(v);row++;}continue;}
+    if(node[t]) continue;
+    if(pass===1&&indeg[t]>0) continue;
+    head(v);placeChain(t);row++;
+  }
+  const stack={};
+  for(const v of s.varOrder){
+    if(vpos[v]) continue; const t=s.vars[v], n=node[t]; const k=stack[t]=(stack[t]||0)+1;
+    vpos[v]={kind:'into',anchor:t,x:n.x+5+(k-1)*90,y:n.y-70};
+  }
+  const lostRows=[];
+  if(includeLost){
+    let left=s.nodes.filter(n=>!node[n]);
+    while(left.length){
+      const set=new Set(left);
+      const startN=left.find(n=>!left.some(m=>s.next[m]===n))??left[0];
+      void set; lostRows.push(row); placeChain(startN); row++;
+      left=s.nodes.filter(n=>!node[n]);
+    }
+  }
+  return {node,vpos,rows:row,lostRows,width:Math.max(320,G.LEFT+Math.max(1,maxCol)*G.COL),height:G.TOP+(row-1)*G.ROWH+G.NH+28};
+}
+function withVars(L,s){
+  // add positions for variables that the layout does not know (new temporaries)
+  let extra=false;const vpos={...L.vpos};let rows=L.rows;
+  for(const v of s.varOrder){
+    if(vpos[v]) continue; extra=true;
+    const t=s.vars[v];
+    if(t!==null&&L.node[t]){const n=L.node[t];const k=Object.values(vpos).filter(p=>p.kind==='into'&&p.anchor===t).length;vpos[v]={kind:'into',anchor:t,x:n.x+5+k*90,y:n.y-70};}
+    else{vpos[v]={kind:'head',row:rows,cy:G.TOP+rows*G.ROWH+G.NH/2};rows++;}
+  }
+  if(!extra) return L;
+  return {...L,vpos,rows,height:G.TOP+(rows-1)*G.ROWH+G.NH+28};
+}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function nullMark(cx,cy,k){return `<circle class="nul k-${k}" cx="${cx}" cy="${cy}" r="9"/><line class="a k-${k==='bad'?'ink':k}" x1="${cx-6}" y1="${cy+6}" x2="${cx+6}" y2="${cy-6}"/>`;}
+function arrowTo(L,src,sx,sy,t,k,straightOK){
+  const mk=`marker-end="url(#ah-${k==='bad'?'bad':k})"`;
+  if(t===null){
+    const cx=sx+(src.nullDX||46), cy=src.nullY??sy;
+    return `<path class="a k-${k}" d="M${sx},${sy} L${cx-10},${cy}" ${mk}/>`+nullMark(cx,cy,k);
+  }
+  const T=L.node[t];
+  if(straightOK==='right') return `<path class="a k-${k}" d="M${sx},${sy} L${T.x},${T.y+G.NH/2}" ${mk}/>`;
+  if(straightOK==='down') return `<path class="a k-${k}" d="M${sx},${sy} L${T.x+22},${T.y}" ${mk}/>`;
+  if(src.self){
+    const x=T.x,y=T.y; MINY=Math.min(MINY,y-46);
+    return `<path class="a k-${k}" d="M${sx},${sy} C${x+G.NW+46},${sy} ${x+G.NW+30},${y-58} ${x+62},${y}" ${mk}/>`;
+  }
+  const ax=T.x+(sx>T.x+G.NW/2?30:16), ay=T.y;
+  if(T.y+G.NH<sy-10){const by=T.y+G.NH,d=Math.min(55,(sy-by)*0.45);return `<path class="a k-${k}" d="M${sx},${sy} C${sx+36},${sy-d} ${ax},${by+d} ${ax},${by}" ${mk}/>`;}
+  if(ay>sy+20){MINY=Math.min(MINY,ay-50);return `<path class="a k-${k}" d="M${sx},${sy} C${sx+44},${sy} ${ax},${ay-55} ${ax},${ay}" ${mk}/>`;}
+  const lift=Math.min(75,42+Math.abs(ax-sx)*0.1);
+  const top=Math.min(sy,ay)-lift; MINY=Math.min(MINY,0.125*sy+0.75*top+0.125*ay-4);
+  return `<path class="a k-${k}" d="M${sx},${sy} C${sx+(ax>=sx?36:30)},${top} ${ax},${top} ${ax},${ay}" ${mk}/>`;
+}
+/* o: {interactive, sel, wrong:Set, chg, hideLost} */
+function drawState(s,L0,o={}){
+  const L=withVars(L0,s);
+  const reach=reachable(s); MINY=G.TOP-6;
+  const parts=[];
+  const kindOf=(key,lost)=>o.wrong&&o.wrong.has(key)?'bad':o.sel===key?'sel':o.chg===key?'chg':lost?'mute':'ink';
+  const boxCls=key=>o.sel===key?' srcsel':o.wrong&&o.wrong.has(key)?' srcbad':o.chg===key?' srcchg':'';
+  // nodes
+  for(const id of s.nodes){
+    const p=L.node[id]; if(!p) continue;
+    const lost=!reach.has(id); if(lost&&o.hideLost) continue;
+    const key='n:'+id, t=s.next[id], k=kindOf(key,lost);
+    const sx=p.x+G.DW+19, sy=p.y+G.NH/2;
+    let straight=false, self=false;
+    if(t!==null&&L.node[t]){const T=L.node[t];straight=T.row===p.row&&T.col===p.col+1;self=t===id;}
+    parts.push(`<g class="${lost?'lostg':''}${o.interactive?' tgt hit':''}" data-node="${id}">
+<rect class="nd dbox" x="${p.x}" y="${p.y}" width="${G.DW}" height="${G.NH}"/>
+<rect class="nd${boxCls(key)}" x="${p.x+G.DW}" y="${p.y}" width="${G.NW-G.DW}" height="${G.NH}" data-src="${key}"/>
+<text class="tx" x="${p.x+G.DW/2}" y="${p.y+26}" text-anchor="middle">${id}</text>
+<circle class="dot" cx="${sx}" cy="${sy}" r="3.5"/>
+${lost?`<text class="sm" x="${p.x+G.NW/2}" y="${p.y+G.NH+16}" text-anchor="middle">lost</text>`:''}
+${arrowTo(L,{nullDX:34+G.NW-G.DW-19,self},sx,sy,t,k,straight?'right':false)}</g>`);
+  }
+  // lost row labels
+  for(const r of L.lostRows) parts.push(`<text class="sm" x="${G.LEFT-14}" y="${G.TOP+r*G.ROWH+25}" text-anchor="end">unreachable:</text>`);
+  // variables
+  for(const v of s.varOrder){
+    const p=L.vpos[v]; if(!p) continue;
+    const key='v:'+v, t=s.vars[v], k=kindOf(key,false);
+    const tw=v.length*9.7;
+    if(p.kind==='head'){
+      const cy=p.cy, ex=96;
+      let straight=false; if(t!==null&&L.node[t]){const T=L.node[t];straight=T.col===0&&G.TOP+T.row*G.ROWH+G.NH/2===cy;}
+      parts.push(`<g class="${o.interactive?'hit':''}"><rect class="vh${boxCls(key)}" rx="6" x="${ex-tw-6}" y="${cy-16}" width="${tw+12}" height="32" data-src="${key}"/>
+<text class="lb" x="${ex}" y="${cy+6}" text-anchor="end">${esc(v)}</text>
+${arrowTo(L,{nullDX:46},ex+4,cy,t,k,straight?'right':false)}</g>`);
+    } else {
+      const cx=p.x+17, by=p.y; MINY=Math.min(MINY,by-4);
+      const straight=t===p.anchor;
+      parts.push(`<g class="${o.interactive?'hit':''}"><rect class="vh${boxCls(key)}" rx="6" x="${cx-tw/2-6}" y="${by-2}" width="${tw+12}" height="28" data-src="${key}"/>
+<text class="lb" x="${cx}" y="${by+18}" text-anchor="middle">${esc(v)}</text>
+${t===null?arrowTo(L,{nullDX:40},cx+tw/2+4,by+12,null,k):arrowTo(L,{},cx,by+26,t,k,straight?'down':false)}</g>`);
+    }
+  }
+  const y0=Math.max(0,Math.floor(MINY-10)), h=L.height-y0;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${L.width}" height="${h}" viewBox="0 ${y0} ${L.width} ${h}" style="width:100%;max-width:${L.width}px;height:auto" role="img" aria-label="${esc(s.varOrder.map(v=>chainText(s,v)).join('; '))}">${parts.join('')}</svg>`;
+}
+const chainsHTML=s=>`<div class="chain">${s.varOrder.map(v=>esc(chainText(s,v))).join('<br>')}</div>`;
+const picFresh=(s,hideLost)=>`<div class="pic">${drawState(s,layout(s,!hideLost),{hideLost})}</div>`;
+
+/* ---------- storage ---------- */
+const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+
+/* ---------- app state ---------- */
+const probs={p1:P1.map(p=>{const b=parseBefore(p.before);return {...p,b,L:layout(b,true),exp:runCode(b,p.code).final,lines:p.code.split('\n').length};}),
+             p2:P2.map(p=>{const b=parseBefore(p.before);return {...p,b,L:layout(b,true),exp:runCode(b,p.sol).final,lines:p.sol.split('\n').length};})};
+const A={name:'',view:'intro',idx:{p1:0,p2:0},prog:{},work:{},stepper:null,fb:{}};
+const app=document.getElementById('app');
+function pkey(part,i){return part+'-'+i;}
+function rec(part,i){const k=pkey(part,i);return A.prog[k]||(A.prog[k]={solved:false,checks:0,step:false,which:false,hint:false,sol:false,code:''});}
+function save(){if(A.name) store.set('llp:'+A.name.trim().toLowerCase(),A.prog);store.set('llp:last',A.name);}
+
+/* ---------- tabs ---------- */
+function tabs(){
+  const done=part=>probs[part].filter((_,i)=>rec(part,i).solved).length;
+  const t=[['intro','Start'],['p1',`Part 1: Draw the after (${done('p1')}/${P1.length})`],['p2',`Part 2: Write the code (${done('p2')}/${P2.length})`],['results','My results']];
+  document.getElementById('tabs').innerHTML=t.map(([v,l])=>`<button data-view="${v}" aria-current="${A.view===v}">${l}</button>`).join('')+(A.name?`<span class="who">${esc(A.name)}</span>`:'');
+}
+
+/* ---------- intro ---------- */
+function legendState(){return parseBefore('list: 7');}
+function viewIntro(){
+  app.innerHTML=`<div class="intro"><div>
+<h2>Today: practice moving arrows, not nodes</h2>
+<p>You have two kinds of problems. The page checks your work and helps you when you are stuck, so keep going and use the help buttons.</p>
+<ol>
+<li><b>Part 1 (10 problems):</b> you get a before picture and some code. Build the picture <i>after</i> the code runs.</li>
+<li><b>Part 2 (8 problems):</b> you get a before picture and an after picture. Write the code that changes one into the other. The page runs your code and shows you what it did.</li>
+</ol>
+<p>The problems start easy and get harder. Problems marked <span class="tag ch">challenge</span> are the hardest. No problem needs a temporary variable.</p>
+<p>Work on paper or a whiteboard whenever it helps, and talk it through with your neighbor.</p>
+<form id="start"><label class="nm" for="nm">Your first and last name</label>
+<input type="text" id="nm" autocomplete="name" value="${esc(A.name)}" required>
+<div class="bar"><button class="pri" type="submit">${A.name?'Continue':'Start Part 1'}</button></div></form>
+<p class="how">Your progress is saved on this computer under your name. If you switch computers, type the same name to pick up where you left off (on the same computer).</p>
+</div>
+<figure><figcaption>How to read the pictures</figcaption>
+<div class="pic">${drawState(legendState(),layout(legendState(),true))}</div>
+<ul>
+<li>A variable is its name followed by an arrow to the node it refers to.</li>
+<li>A node has two parts: <b>data</b> on the left and <b>next</b> on the right.</li>
+<li>An arrow to a circle with a line through it means <b>null</b>.</li>
+<li>Nodes never move. Code only changes where arrows point.</li>
+<li>A faded node marked <b>lost</b> can no longer be reached from any variable. Java will clean it up.</li>
+</ul>
+<pre class="code">public class ListNode {
+    public int data;
+    public ListNode next;
+}</pre>
+</figure></div>`;
+}
+
+/* ---------- part 1 ---------- */
+function work(i){return A.work['p1-'+i]||(A.work['p1-'+i]={s:clone(probs.p1[i].b),undo:[],sel:null,wrong:null});}
+function chipsHTML(part){
+  return `<div class="chips">${probs[part].map((p,i)=>{const r=rec(part,i);return `<button data-go="${i}" class="${r.solved?'done':r.checks?'tried':''}" aria-current="${A.idx[part]===i}" aria-label="Problem ${i+1}${r.solved?' (solved)':''}">${r.solved?'✓ ':''}${i+1}</button>`;}).join('')}</div>`;
+}
+function navHTML(part){
+  const i=A.idx[part],n=probs[part].length;
+  return `<div class="nav"><button data-nav="-1" ${i===0?'disabled':''}>← Previous</button>
+${i<n-1?`<button class="pri" data-nav="1">Next problem →</button>`:part==='p1'?`<button class="pri" data-view="p2">Go to Part 2 →</button>`:`<button class="pri" data-view="results">See my results →</button>`}</div>`;
+}
+function stepperHTML(){
+  const S=A.stepper; if(!S) return '';
+  const st=S.run.steps[S.i];
+  const L=S.L;
+  const lost=st.lost&&st.lost.length?` <span class="lost">${names(st.lost)} can no longer be reached from any variable, so ${st.lost.length>1?'they are':'it is'} lost.</span>`:'';
+  return `<section class="steps" id="stepper"><h3>${esc(S.title)}</h3>
+<ol class="lines">${S.run.lines.map((ln,j)=>`<li class="${j===st.line?(st.error?'bad':'on'):''}">${esc(ln)||'&nbsp;'}</li>`).join('')}</ol>
+<div class="pic">${drawState(st.state,L,{chg:st.key})}</div>
+<p class="say">${st.line>=0?`<b>Line ${st.line+1}:</b> `:''}${esc(st.say)}${lost}</p>
+<div class="bar"><button data-step="-1" ${S.i===0?'disabled':''}>◀ Back</button><button class="pri" data-step="1" ${S.i>=S.run.steps.length-1?'disabled':''}>Next line ▶</button><span class="st">Step ${S.i} of ${S.run.steps.length-1}</span><button data-step="close">Close</button></div></section>`;
+}
+function viewP1(){
+  const i=A.idx.p1, P=probs.p1[i], W=work(i), r=rec('p1',i), fb=A.fb['p1-'+i]||'';
+  const selTxt=W.sel?(W.sel.startsWith('v:')?`the variable <b>${esc(W.sel.slice(2))}</b>`:`the next field of the node holding <b>${W.sel.slice(2)}</b>`):'';
+  app.innerHTML=`${chipsHTML('p1')}
+<div class="ph"><h2>Part 1 · Problem ${i+1} of ${P1.length}</h2><span class="tag">${P.lines} line${P.lines>1?'s':''} of code</span>${P.challenge?'<span class="tag ch">challenge</span>':''}${r.solved?'<span class="tag" style="color:var(--good);border-color:var(--good)">solved</span>':''}</div>
+<p class="task">What does the picture look like <b>after</b> this code runs?</p>
+${P.note?`<p class="note">${esc(P.note)}</p>`:''}
+<div class="grid2"><figure><figcaption>Before</figcaption>${picFresh(P.b)}${chainsHTML(P.b)}</figure>
+<figure><figcaption>Code</figcaption><pre class="code">${esc(P.code)}</pre></figure></div>
+<div class="work${W.sel?' picking':''}"><h3>Your after picture</h3>
+<p class="how">To move an arrow: (1) click where the arrow starts (a variable name, or the next box on the right half of a node), then (2) click the <b>number</b> (left half) of the node it should point to. Use <b>Set to null</b> for null. Change only what the code changes.</p>
+<div class="bar"><span class="st" aria-live="polite">${W.sel?`<b>Moving the arrow from ${selTxt}.</b> Now click the number of the node it should point to, or:`:'Step 1: click a variable name or a next box.'}</span>
+<button data-act="null" ${W.sel?'':'disabled'}>Set to null</button><button data-act="cancel" ${W.sel?'':'disabled'}>Cancel</button>
+<button data-act="undo" ${W.undo.length?'':'disabled'}>Undo</button><button data-act="reset">Reset to before</button></div>
+<div class="pic" id="canvas">${drawState(W.s,P.L,{interactive:true,sel:W.sel,wrong:W.wrong})}</div>
+${chainsHTML(W.s)}</div>
+<div class="bar"><button class="pri" data-act="check">Check my picture</button>
+<button data-act="which" ${r.checks&&!r.solved?'':'disabled'}>Show which arrows are wrong</button>
+<button data-act="stepcode" ${r.checks||r.solved?'':'disabled'}>Step through the code</button></div>
+<div id="fb">${fb}</div>
+${A.stepper&&A.stepper.part==='p1'?stepperHTML():''}
+${navHTML('p1')}`;
+}
+function p1Act(act){
+  const i=A.idx.p1,P=probs.p1[i],W=work(i),r=rec('p1',i);
+  if(act!=='null') W.sel=null;
+  if(act==='null'&&W.sel){setRef(W,W.sel,null);}
+  else if(act==='cancel'){W.sel=null;}
+  else if(act==='undo'&&W.undo.length){W.s=W.undo.pop();W.sel=null;W.wrong=null;}
+  else if(act==='reset'){W.undo.push(clone(W.s));W.s=clone(P.b);W.sel=null;W.wrong=null;A.fb['p1-'+i]='';}
+  else if(act==='check'){
+    W.sel=null;W.wrong=null;r.checks++;
+    const d=diff(W.s,P.exp);
+    if(!d.length){
+      const lost=P.b.nodes.filter(n=>!reachable(P.exp).has(n));
+      r.solved=true;
+      A.fb['p1-'+i]=`<div class="fb ok"><b>Correct!</b> ${lost.length?`Notice that ${names(lost)} can no longer be reached, so ${lost.length>1?'they are':'it is'} lost. That is expected here.`:'Every node is still reachable.'} ${i<P1.length-1?'On to the next one.':'That finishes Part 1. Go on to Part 2.'}</div>`;
+    } else {
+      A.fb['p1-'+i]=`<div class="fb no"><b>Not yet.</b> ${d.length} arrow${d.length>1?'s are':' is'} different from the correct after picture. Trace the code one line at a time and try again. If you are stuck, use <b>Show which arrows are wrong</b> or <b>Step through the code</b>.</div>`;
+    }
+    save();
+  }
+  else if(act==='which'){
+    const d=diff(W.s,P.exp); r.which=true; save();
+    W.wrong=new Set(d.map(x=>x.key));
+    A.fb['p1-'+i]=d.length?`<div class="fb no">These arrows (dashed red) need to change:<ul>${d.map(x=>`<li>${esc(x.short)}</li>`).join('')}</ul></div>`:'<div class="fb ok">Nothing is wrong right now. Press Check.</div>';
+  }
+  else if(act==='stepcode'){
+    r.step=true;save();
+    A.stepper={part:'p1',idx:i,title:'Stepping through the code',run:runCode(P.b,P.code),i:0,L:P.L};
+  }
+  render();
+  if(act==='stepcode') document.getElementById('stepper')?.scrollIntoView({block:'nearest'});
+}
+function setRef(W,key,t){
+  W.undo.push(clone(W.s));
+  if(key.startsWith('v:')) W.s.vars[key.slice(2)]=t; else W.s.next[Number(key.slice(2))]=t;
+  W.sel=null;W.wrong=null;
+}
+function canvasClick(e){
+  const i=A.idx.p1,W=work(i);
+  const srcEl=e.target.closest('[data-src]'), dEl=e.target.closest('.dbox'), nodeEl=e.target.closest('[data-node]');
+  if(srcEl){W.sel=srcEl.dataset.src===W.sel?null:srcEl.dataset.src;}
+  else if(dEl&&nodeEl){if(!W.sel)return;setRef(W,W.sel,Number(nodeEl.dataset.node));}
+  else if(W.sel){W.sel=null;}
+  else return;
+  render();
+}
+
+/* ---------- part 2 ---------- */
+function viewP2(){
+  const i=A.idx.p2,P=probs.p2[i],r=rec('p2',i),fb=A.fb['p2-'+i]||'';
+  const fails=r.checks-(r.solved?1:0);
+  app.innerHTML=`${chipsHTML('p2')}
+<div class="ph"><h2>Part 2 · Problem ${i+1} of ${P2.length}</h2><span class="tag">can be done in ${P.lines} line${P.lines>1?'s':''}</span>${P.challenge?'<span class="tag ch">challenge</span>':''}${r.solved?'<span class="tag" style="color:var(--good);border-color:var(--good)">solved</span>':''}</div>
+<p class="task">Write the code that changes the <b>before</b> picture into the <b>after</b> picture.</p>
+<div class="grid2"><figure><figcaption>Before</figcaption>${picFresh(P.b)}${chainsHTML(P.b)}</figure>
+<figure><figcaption>After (your goal)</figcaption>${picFresh(P.exp,true)}${chainsHTML(P.exp)}</figure></div>
+<div class="work"><h3>Your code</h3>
+<p class="how">One statement per line, each ending with a semicolon. Use only the variables in the picture, <code>.next</code>, and <code>null</code>.</p>
+<textarea id="code" rows="${Math.max(4,P.lines+2)}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Your Java code" placeholder="// for example:&#10;list.next = list2;">${esc(r.code)}</textarea>
+<div class="bar"><button class="pri" data-act="run">Run my code</button><button data-act="steprun" ${r.code.trim()?'':'disabled'}>Step through my code</button>
+<button data-act="hint" ${fails>=2||r.hint?'':'disabled'} title="Available after 2 tries">Hint</button>
+<button data-act="sol" ${fails>=4||r.sol?'':'disabled'} title="Available after 4 tries">Show a solution</button></div>
+<p class="how">${r.solved?'':fails<2?`Hint unlocks after 2 tries${fails?` (${fails} so far)`:''}. A solution unlocks after 4.`:fails<4?`A solution unlocks after 4 tries (${fails} so far).`:''}</p></div>
+<div id="fb">${fb}</div>
+${A.stepper&&A.stepper.part==='p2'?stepperHTML():''}
+${navHTML('p2')}`;
+}
+function p2Act(act){
+  const i=A.idx.p2,P=probs.p2[i],r=rec('p2',i);
+  const ta=document.getElementById('code'); if(ta) r.code=ta.value;
+  if(act==='run'){
+    A.stepper=null;
+    const res=runCode(P.b,r.code);
+    if(res.error&&res.error.kind==='compile'){
+      A.fb['p2-'+i]=`<div class="fb err"><b>The code did not compile.</b> ${esc(res.error.msg)}</div>`;
+    } else {
+      r.checks++;
+      const result=`<div class="grid2"><figure><figcaption>What your code made</figcaption>${picFresh(res.final)}${chainsHTML(res.final)}</figure><figure><figcaption>Goal</figcaption>${picFresh(P.exp,true)}${chainsHTML(P.exp)}</figure></div>`;
+      if(res.error){
+        A.fb['p2-'+i]=`<div class="fb no"><b>Your code crashed.</b> ${esc(res.error.msg)} The picture shows where things stood when it crashed. Use <b>Step through my code</b> to watch it happen.</div>${result}`;
+      } else {
+        const d=diff(res.final,P.exp);
+        if(!d.length){
+          r.solved=true;
+          A.fb['p2-'+i]=`<div class="fb ok"><b>Correct!</b> Your code turns the before picture into the after picture. ${i<P2.length-1?'On to the next one.':'That is the last problem. Check your results.'}</div>${result}`;
+        } else {
+          A.fb['p2-'+i]=`<div class="fb no"><b>Not yet.</b> Your code ran, but the result is different from the goal:<ul>${d.map(x=>`<li>${esc(x.full)}</li>`).join('')}</ul>Use <b>Step through my code</b> to see what each line does.</div>${result}`;
+        }
+      }
+    }
+    save();
+  }
+  else if(act==='steprun'){
+    r.step=true;save();
+    A.stepper={part:'p2',idx:i,title:'Stepping through your code',run:runCode(P.b,r.code),i:0,L:P.L};
+    if(A.stepper.run.error&&A.stepper.run.error.kind==='compile'){A.fb['p2-'+i]=`<div class="fb err"><b>The code did not compile.</b> ${esc(A.stepper.run.error.msg)}</div>`;A.stepper=null;}
+  }
+  else if(act==='hint'){r.hint=true;save();A.fb['p2-'+i]=`<div class="fb err"><b>Hint:</b> ${esc(P.hint)}</div>`;}
+  else if(act==='sol'){r.sol=true;save();A.fb['p2-'+i]=`<div class="fb err"><b>One solution:</b><pre class="code">${esc(P.sol)}</pre>Trace it on paper until you see why each line comes in this order. Then type it in yourself and run it.</div>`;}
+  render();
+  if(act==='steprun') document.getElementById('stepper')?.scrollIntoView({block:'nearest'});
+}
+
+/* ---------- results ---------- */
+function resultsText(){
+  const s1=probs.p1.filter((_,i)=>rec('p1',i).solved).length, s2=probs.p2.filter((_,i)=>rec('p2',i).solved).length;
+  const line=(part,i)=>{const r=rec(part,i);
+    const help=[r.which&&'showed wrong arrows',r.step&&'stepped through',r.hint&&'hint',r.sol&&'saw solution'].filter(Boolean);
+    const unit=part==='p1'?'check':'run';
+    let t=`${part==='p1'?'Part 1':'Part 2'} #${i+1}: ${r.solved?'Solved':r.checks?'Attempted, not solved':'Not started'}`;
+    if(r.checks) t+=` (${r.checks} ${unit}${r.checks>1?'s':''}${help.length?'; help: '+help.join(', '):''})`;
+    if(part==='p2'&&r.code.trim()) t+='\n'+r.code.trim().split('\n').map(l=>'    '+l).join('\n');
+    return t;};
+  return ['Linked list node practice: results','Name: '+(A.name||'(no name entered)'),'Copied: '+new Date().toLocaleString(),
+    `Part 1 (draw the after picture): ${s1} of ${P1.length} solved`,`Part 2 (write the code): ${s2} of ${P2.length} solved`,'',
+    ...probs.p1.map((_,i)=>line('p1',i)),'',...probs.p2.map((_,i)=>line('p2',i))].join('\n');
+}
+async function copyResults(){
+  const ta=document.getElementById('restext'), msg=document.getElementById('copymsg');
+  const text=resultsText(); ta.value=text;
+  try{await navigator.clipboard.writeText(text);msg.innerHTML='<b>Copied!</b> Now paste your results where your teacher asked (Ctrl+V, or Cmd+V on a Mac).';}
+  catch(e){ta.focus();ta.select();msg.innerHTML='Your browser blocked copying. The text in the box below is selected: press <b>Ctrl+C</b> (or <b>Cmd+C</b> on a Mac) to copy it.';}
+}
+function viewResults(){
+  const row=(part,i)=>{const r=rec(part,i);const help=[r.which&&'showed wrong arrows',r.step&&'stepped through',r.hint&&'hint',r.sol&&'saw solution'].filter(Boolean).join(', ');
+    return `<tr><td>${part==='p1'?'Part 1':'Part 2'} #${i+1}</td><td class="${r.solved?'ok':''}">${r.solved?'Solved':r.checks?'Attempted':'Not started'}</td><td>${r.checks}</td><td>${help}</td></tr>`;};
+  const s1=probs.p1.filter((_,i)=>rec('p1',i).solved).length, s2=probs.p2.filter((_,i)=>rec('p2',i).solved).length;
+  app.innerHTML=`<div class="ph"><h2>Results for ${esc(A.name||'(no name entered)')}</h2></div>
+<div class="bar"><button class="pri" data-act="copyres">Copy my results</button><span class="st" id="copymsg" aria-live="polite">At the end of class, click <b>Copy my results</b>, then paste them where your teacher asked.</span></div>
+<div class="grid2"><figure><figcaption>Part 1: Draw the after</figcaption><div class="big">${s1} / ${P1.length}</div></figure><figure><figcaption>Part 2: Write the code</figcaption><div class="big">${s2} / ${P2.length}</div></figure></div>
+<table class="stack"><thead><tr><th>Problem</th><th>Status</th><th>Checks</th><th>Help used</th></tr></thead><tbody>
+${probs.p1.map((_,i)=>row('p1',i)).join('')}${probs.p2.map((_,i)=>row('p2',i)).join('')}</tbody></table>
+<label class="nm" for="restext">The text that gets copied</label>
+<textarea id="restext" rows="10" readonly>${esc(resultsText())}</textarea>
+<div class="bar"><button data-act="newstudent">Start over as a new student</button></div>`;
+}
+
+/* ---------- printable worksheet (#print) ---------- */
+function viewPrint(){
+  document.querySelector('.band').style.display='none';
+  app.innerHTML=`<div class="wk" style="color:#000"><p><b>Name:</b> ______________________________ &nbsp; <b>Period:</b> ____</p>
+<p>Paper copy of the node practice. Nodes never move: code only changes where arrows point. Draw null as an arrow to a circle with a line through it.</p>
+<h2>Part 1: Draw the picture after the code runs</h2>
+${probs.p1.map((P,i)=>`<div class="q"><h3>Problem ${i+1}${P.challenge?' (challenge)':''}</h3>${P.note?`<p>${esc(P.note)}</p>`:''}<div class="two"><div>${picFresh(P.b)}</div><pre class="code">${esc(P.code)}</pre></div><div class="draw">After:</div></div>`).join('')}
+<h2>Part 2: Write the code that changes before into after</h2>
+${probs.p2.map((P,i)=>`<div class="q"><h3>Problem ${i+1}${P.challenge?' (challenge)':''}</h3><div class="two"><div><b>Before</b>${picFresh(P.b)}</div><div><b>After</b>${picFresh(P.exp,true)}</div></div>${'<div class="wl"></div>'.repeat(P.lines+1)}</div>`).join('')}</div>`;
+}
+
+/* ---------- render and events ---------- */
+function render(){
+  if(location.hash==='#print'){viewPrint();return;}
+  tabs();
+  if(A.view==='p1') viewP1(); else if(A.view==='p2') viewP2(); else if(A.view==='results') viewResults(); else viewIntro();
+}
+function go(view){A.view=view;A.stepper=null;render();window.scrollTo(0,0);}
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;if(!A.name&&b.dataset.view!=='intro'){document.getElementById('nm')?.focus();return;}go(b.dataset.view);});
+app.addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('nm').value.trim();if(!v)return;A.name=v;A.prog=store.get('llp:'+v.toLowerCase())||{};A.work={};A.fb={};save();go('p1');});
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b){ if(A.view==='p1'&&e.target.closest('#canvas')) canvasClick(e); return; }
+  const part=A.view;
+  if(b.dataset.view){go(b.dataset.view);return;}
+  if(b.dataset.go!==undefined){A.idx[part]=Number(b.dataset.go);A.stepper=null;render();return;}
+  if(b.dataset.nav){if(part==='p2'){const ta=document.getElementById('code');if(ta)rec('p2',A.idx.p2).code=ta.value;save();}A.idx[part]+=Number(b.dataset.nav);A.stepper=null;render();window.scrollTo(0,0);return;}
+  if(b.dataset.step){if(b.dataset.step==='close'){A.stepper=null;}else{A.stepper.i+=Number(b.dataset.step);}render();if(A.stepper)document.getElementById('stepper')?.scrollIntoView({block:'nearest'});return;}
+  if(b.dataset.act==='copyres'){copyResults();return;}
+  if(b.dataset.act==='newstudent'){A.name='';A.prog={};A.work={};A.fb={};A.idx={p1:0,p2:0};store.set('llp:last','');go('intro');return;}
+  if(b.dataset.act){if(part==='p1')p1Act(b.dataset.act);else if(part==='p2')p2Act(b.dataset.act);}
+});
+app.addEventListener('input',e=>{if(e.target.id==='code'){const r=rec('p2',A.idx.p2);r.code=e.target.value;save();const sb=app.querySelector('[data-act=steprun]');if(sb)sb.disabled=!r.code.trim();}});
+app.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&A.view==='p1'){const W=work(A.idx.p1);if(W.sel){W.sel=null;render();}}
+  if(e.target.id==='code'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();p2Act('run');}
+});
+window.addEventListener('hashchange',()=>location.reload());
+render();
+}
+</script>
+</body>
+</html>
